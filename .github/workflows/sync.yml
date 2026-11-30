@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   update-versions:
@@ -29,6 +30,7 @@ jobs:
       - name: Open update PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           if git diff --quiet; then
             echo "nothing to update"
@@ -40,4 +42,13 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
             commit -m "chore: bump upstream versions"
           git push -f origin "$BR"
-          gh pr create --fill --head "$BR" || gh pr edit "$BR" --add-label dependencies || true
+          gh label create dependencies --color 0366d6 \
+            --description "Upstream dependency bump" --force >/dev/null 2>&1 || true
+          if [ "$(gh pr list --head "$BR" --state open --json number --jq 'length')" = 0 ]; then
+            gh pr create --head "$BR" \
+              --title "chore: bump upstream versions" \
+              --body "Weekly upstream bump — see \`nix/versions.json\` and \`flake.lock\`. cc @$OWNER" \
+              --assignee "$OWNER" --reviewer "$OWNER" --label dependencies
+          else
+            gh pr edit "$BR" --add-assignee "$OWNER" --add-reviewer "$OWNER" --add-label dependencies
+          fi
