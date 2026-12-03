@@ -4,8 +4,8 @@
 #
 # The version tracks the repo pin (versions.json stays the single source);
 # the module's own MODULE_VERSION lives in kmod/main.c (0.1.3 at v1.1.2).
-# The upstream Makefile has no plain install target (only DKMS), so the .ko
-# is installed manually; the userspace helper (make cli) is not packaged —
+# The upstream Makefile has no plain install target (only DKMS), so kbuild's
+# modules_install is used; the userspace helper (make cli) is not packaged —
 # this flake never runs it, same as slsteam-moon's pattern-refresh.
 {
   lib,
@@ -40,7 +40,11 @@ stdenv.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    install -Dm644 artitux_kmod.ko -t "$out/lib/modules/${kernel.modDirVersion}/"
+    make -C "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build" \
+      M="$PWD" \
+      INSTALL_MOD_PATH="$out" \
+      ${lib.escapeShellArgs kernelModuleMakeFlags} \
+      modules_install
     runHook postInstall
   '';
 
