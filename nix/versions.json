@@ -2,10 +2,10 @@
   "slssteam": {
     "owner": "AceSLS",
     "repo": "SLSsteam",
-    "tag": "20261112130346",
-    "rev": "4dec48344c51c8180a23d914e5522a9ab0ed70f5",
-    "version": "20261112130346",
-    "hash": "sha256-lNs5Vm8eR3+10Jt4V/8J2y/InWnlqXCfnWAn0uNjOKY="
+    "tag": "20261202213223",
+    "rev": "c6d14dd1a18c1f28b86cd95d7ba719c168f07ffd",
+    "version": "20261202213223",
+    "hash": "sha256-rUdn5ALcFSOnG3O6E8uZkk4IhFgW3X17kRthoxjztNQ="
   },
   "slsteam-moon": {
     "owner": "swwayps",
@@ -34,17 +34,17 @@
   "assella": {
     "owner": "niwia",
     "repo": "ASSella",
-    "tag": "v3.1.1",
-    "version": "3.1.1",
+    "tag": "v3.2.0",
+    "version": "3.2.0",
     "asset": "ASSella.AppImage",
-    "hash": "sha256-3gkK1vIdQAsuX/t/WaGUOHeB7+EYYj/EmJNxVkft9ns="
+    "hash": "sha256-27sJMfOUB/4+Dn0BmDxAopFBp4Qw0Qg+ADqN6zNxFoU="
   },
   "artitux": {
     "owner": "Lumice",
     "repo": "artitux",
-    "tag": "v1.1.2",
-    "rev": "dc175c3e3a68e41a2bacc9d30590812dcd2a5610",
-    "version": "1.1.2",
-    "hash": "sha256-33zuVWrG63riQmBZ64x3MdDski4OPJ9JCxlDWSYCnyo="
+    "tag": "v1.1.5",
+    "rev": "e0c78008408b49503fc17ff42030447ba5c7d8c7",
+    "version": "1.1.5",
+    "hash": "sha256-uB7zRN8c98yxBZpJsIL0lOFe/JRLW3RzBztoHSaFHCo="
   }
 }
