@@ -3,7 +3,7 @@
 # via /dev/artitux.
 #
 # The version tracks the repo pin (versions.json stays the single source);
-# the module's own MODULE_VERSION lives in kmod/main.c (0.1.3 at v1.1.2).
+# the module's own MODULE_VERSION lives in kmod/main.c.
 # The upstream Makefile has no plain install target (only DKMS), so kbuild's
 # modules_install is used; the userspace helper (make cli) is not packaged —
 # this flake never runs it, same as slsteam-moon's pattern-refresh.
