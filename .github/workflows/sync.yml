@@ -38,7 +38,7 @@ jobs:
           fi
           BR="chore/weekly-upstream"
           git checkout -B "$BR"
-          git add nix/versions.json flake.lock
+          git add nix/versions.json nix/packages/artitux-cargo.lock flake.lock
           git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
             commit -m "chore: bump upstream versions"
           git push -f origin "$BR"
