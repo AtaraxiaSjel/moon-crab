@@ -10,41 +10,41 @@
   "slsteam-moon": {
     "owner": "swwayps",
     "repo": "slsteam-moon",
-    "tag": "v3.0",
-    "rev": "7725a93ec008c5d461b69cc0d36c8d8b857472c9",
-    "version": "3.0",
-    "hash": "sha256-2pAL+SWuIWjZlMi4sDn7nFGLdNKqjEHhuAwMNMLIZOI="
+    "tag": "v3.1",
+    "rev": "e2b4dbdb008abf71b4f8b8dea885ef3f0a248ea1",
+    "version": "3.1",
+    "hash": "sha256-2+SRvkFJslkFBKPsmmn8W9S9UTmKJa77ZzzEp2vxuUs="
   },
   "lumen": {
     "owner": "swwayps",
     "repo": "lumen",
-    "tag": "v2.9",
-    "rev": "7f475334a5a69a20369754eb35788eb6ab16f5ea",
-    "version": "2.9-unstable-2026-11-20",
-    "hash": "sha256-nzvKXQgxPiEF0gDAI+OQUaemVV/tFoTX61y3PYgaC0M="
+    "tag": "v3.0",
+    "rev": "faa3e2ad57c9a690e2d3bff922a23a4744ca929a",
+    "version": "3.0",
+    "hash": "sha256-K0692eTRg5O1AGMDv1A8/hZfyFxwp+d3uHWOr630osU="
   },
   "luatools": {
     "owner": "swwayps",
     "repo": "luatools-moon",
-    "tag": "v2.9",
-    "rev": "58e190ebacf05b7a034d1e6291d465e41618a708",
-    "version": "2.9-unstable-2026-11-20",
-    "hash": "sha256-mZQSubXpeEEWDq8nAHVim2mzktxYawGU3dwsCl40DpI="
+    "tag": "v3.0",
+    "rev": "b298fda9d81faa5b518ea3b3c7e2ad18ac965e65",
+    "version": "3.0",
+    "hash": "sha256-qdqolvF7Wwj1c6tEKqRYQbGhcM0yaEA8moqq8HFeqWA="
   },
   "assella": {
     "owner": "niwia",
     "repo": "ASSella",
-    "tag": "v3.2.0",
-    "version": "3.2.0",
+    "tag": "v3.2.1",
+    "version": "3.2.1",
     "asset": "ASSella.AppImage",
-    "hash": "sha256-27sJMfOUB/4+Dn0BmDxAopFBp4Qw0Qg+ADqN6zNxFoU="
+    "hash": "sha256-4PcIR72i6c7cuK20U6UcQVtCXaSLU9giYz8eoDvtl3I="
   },
   "artitux": {
     "owner": "Lumice",
     "repo": "artitux",
-    "tag": "v1.1.5",
-    "rev": "e0c78008408b49503fc17ff42030447ba5c7d8c7",
-    "version": "1.1.5",
-    "hash": "sha256-uB7zRN8c98yxBZpJsIL0lOFe/JRLW3RzBztoHSaFHCo="
+    "tag": "v1.1.8",
+    "rev": "e983e8bd5ea1a5c53daac57b8ca3e1d7a62035ac",
+    "version": "1.1.8",
+    "hash": "sha256-dAe6YfMI2XALBfKKoHNJdIKrF53AP8jmwNnOqyG3SnE="
   }
 }
