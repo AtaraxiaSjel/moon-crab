@@ -2,34 +2,34 @@
   "slssteam": {
     "owner": "AceSLS",
     "repo": "SLSsteam",
-    "tag": "20261202213223",
-    "rev": "c6d14dd1a18c1f28b86cd95d7ba719c168f07ffd",
-    "version": "20261202213223",
-    "hash": "sha256-rUdn5ALcFSOnG3O6E8uZkk4IhFgW3X17kRthoxjztNQ="
+    "tag": "20261217170016",
+    "rev": "b72e35e4c27088317ea4b6e1c3a8e16e4f03558d",
+    "version": "20261217170016",
+    "hash": "sha256-1b0M2olIi0MWKCpsAb5bAz44/FdcAwLrzrpI9UcnBxs="
   },
   "slsteam-moon": {
     "owner": "swwayps",
     "repo": "slsteam-moon",
-    "tag": "v3.1",
-    "rev": "e2b4dbdb008abf71b4f8b8dea885ef3f0a248ea1",
-    "version": "3.1",
-    "hash": "sha256-2+SRvkFJslkFBKPsmmn8W9S9UTmKJa77ZzzEp2vxuUs="
+    "tag": "v3.2",
+    "rev": "2e9b90c8e5de5ea85f205c986561da3677d121f8",
+    "version": "3.2",
+    "hash": "sha256-Ajxt5CO9B0WcqaHN9SWzDS54s6RjQC91JAtQUds1ahI="
   },
   "lumen": {
     "owner": "swwayps",
     "repo": "lumen",
-    "tag": "v3.0",
-    "rev": "faa3e2ad57c9a690e2d3bff922a23a4744ca929a",
-    "version": "3.0",
-    "hash": "sha256-K0692eTRg5O1AGMDv1A8/hZfyFxwp+d3uHWOr630osU="
+    "tag": "v3.2",
+    "rev": "29de02937ef26e914656bcc2e66a6fa6759148a0",
+    "version": "3.2",
+    "hash": "sha256-ntaxv/5rNd4ypthB3GeIsxmJoB8FHDtHOBflXPy4T+s="
   },
   "luatools": {
     "owner": "swwayps",
     "repo": "luatools-moon",
-    "tag": "v3.0",
-    "rev": "b298fda9d81faa5b518ea3b3c7e2ad18ac965e65",
-    "version": "3.0",
-    "hash": "sha256-qdqolvF7Wwj1c6tEKqRYQbGhcM0yaEA8moqq8HFeqWA="
+    "tag": "v3.2",
+    "rev": "c0a52bce9fb4cf163693d2ef7e3f43c69468bdb6",
+    "version": "3.2",
+    "hash": "sha256-3hH9sJwWFUm1/hg5co7NqzeBSlPaR+EtctFg1HEW5j8="
   },
   "assella": {
     "owner": "niwia",
@@ -42,9 +42,9 @@
   "artitux": {
     "owner": "Lumice",
     "repo": "artitux",
-    "tag": "v1.1.8",
-    "rev": "e983e8bd5ea1a5c53daac57b8ca3e1d7a62035ac",
-    "version": "1.1.8",
-    "hash": "sha256-dAe6YfMI2XALBfKKoHNJdIKrF53AP8jmwNnOqyG3SnE="
+    "tag": "v1.1.10",
+    "rev": "b9afe09ed384559bfc1307395e24d5988b76077a",
+    "version": "1.1.10",
+    "hash": "sha256-cogJTDNwv7bmVgLpfHL03ILLTWQxf6WvUKWl1wlAerg="
   }
 }
