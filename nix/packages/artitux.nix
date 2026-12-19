@@ -19,6 +19,7 @@
   cargo,
   rustc,
   coreutils,
+  util-linux,
 }:
 let
   v = (lib.importJSON ../versions.json).artitux;
@@ -47,6 +48,7 @@ stdenv.mkDerivation {
     rustPlatform.cargoSetupHook
     cargo
     rustc
+    util-linux
   ];
 
   buildPhase = ''
@@ -103,10 +105,22 @@ stdenv.mkDerivation {
     # installer's load test cannot pass; run that one test with bash.
     sed -i '/LD_PRELOAD="\$tmp_lib"/ s|/bin/sh|${stdenv.shell}|' install.sh
     bash install.sh
+    # v1.1.10 pins the library under releases/<digest>/ and derives lib_dir
+    # from that path; the Nix store has a single stable lib path.
+    digest=$(sha256sum < Artitux.so)
+    digest=''${digest%% *}
+    if grep -qF "lib='$HOME/.local/share/artitux/releases/$digest/Artitux.so'" \
+         artitux-home/.local/bin/artitux; then
+      old_lib="lib='$HOME/.local/share/artitux/releases/$digest/Artitux.so'"
+    else
+      old_lib="lib='$HOME/.local/share/artitux/Artitux.so'"
+    fi
     substituteInPlace artitux-home/.local/bin/artitux \
-      --replace-fail "lib='$HOME/.local/share/artitux/Artitux.so'" \
-      "lib='$out/lib/Artitux.so'" \
+      --replace-fail "$old_lib" "lib='$out/lib/Artitux.so'" \
       --replace-fail "/bin/true" "${coreutils}/bin/true"
+    if grep -q '^lib_dir=' artitux-home/.local/bin/artitux; then
+      sed -i "s|^lib_dir=.*|lib_dir='$out/lib'|" artitux-home/.local/bin/artitux
+    fi
     install -Dm755 artitux-home/.local/bin/artitux -t $out/bin/
     runHook postInstall
   '';
