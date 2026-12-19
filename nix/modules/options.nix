@@ -91,12 +91,11 @@ in
           "upstream"
           "moon"
         ];
-        default = "upstream";
-        example = "moon";
+        default = "moon";
         description = ''
-          Which SLSsteam build to inject: upstream AceSLS/SLSsteam, or the
-          slsteam-moon fork with a native Lua manifest importer (required by
-          luatools).
+          Which SLSsteam build to inject: "moon" (default) is the slsteam-moon
+          fork with a native Lua manifest importer, required by luatools;
+          "upstream" is an explicit opt-out to upstream AceSLS/SLSsteam.
         '';
       };
       settings = lib.mkOption {

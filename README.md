@@ -14,7 +14,7 @@ Artitux.
 
   programs.moon-crab = {
     slssteam.enable = true;
-    slssteam.flavor = "moon"; # "upstream" | "moon" (steamrt64 client)
+    slssteam.flavor = "moon"; # "moon" (default) | "upstream" (steamrt64 client)
     luatools.enable = true;      # needs flavor "moon"; configure Cloud Saves in Lumen
     cloudredirect.enable = true; # needs flavor "moon" + SLSsteam injection; cloud stays enabled
     assella = true;              # optional depot downloader
@@ -59,6 +59,9 @@ import the module and use `packages`/`overlays.default` directly.
 
 ## Notes
 
+- `slssteam.flavor` defaults to `moon` (slsteam-moon build with
+  `pattern-refresh` and the moon-only `DisableCloud` default when CloudRedirect
+  is off); set `flavor = "upstream"` to opt into upstream AceSLS/SLSsteam.
 - All three moon-stack builds compile from source (rev + NAR hash): upstream
   as a 64-bit object, slsteam-moon since v3.0 as the 64-bit object for the
   steamrt64 client (the Makefile dropped `-m32` and `library-inject.so`; the

@@ -126,9 +126,12 @@
             '';
 
           bare = evalSystem { };
+          upstream = evalSystem {
+            programs.moon-crab.slssteam.enable = true;
+            programs.moon-crab.slssteam.flavor = "upstream";
+          };
           fullMoon = evalSystem {
             programs.moon-crab.slssteam.enable = true;
-            programs.moon-crab.slssteam.flavor = "moon";
             programs.moon-crab.slssteam.settings = {
               DisableCloud = true;
             };
@@ -146,38 +149,37 @@
           };
           cloudRedirect = evalSystem {
             programs.moon-crab.slssteam.enable = true;
-            programs.moon-crab.slssteam.flavor = "moon";
             programs.moon-crab.cloudredirect.enable = true;
           };
           moonNoCloudRedirect = evalSystem {
             programs.moon-crab.slssteam.enable = true;
-            programs.moon-crab.slssteam.flavor = "moon";
           };
           moonNoCloudRedirectExplicit = evalSystem {
             programs.moon-crab.slssteam.enable = true;
-            programs.moon-crab.slssteam.flavor = "moon";
             programs.moon-crab.slssteam.settings.DisableCloud = false;
           };
           # luatools on the upstream flavor must fail evaluation.
           badCombo = builtins.tryEval (
-            (evalSystem { programs.moon-crab.luatools.enable = true; }).config.system.build.toplevel.drvPath
+            (evalSystem {
+              programs.moon-crab.slssteam.flavor = "upstream";
+              programs.moon-crab.luatools.enable = true;
+            }).config.system.build.toplevel.drvPath
           );
           badCloudRedirectFlavor = builtins.tryEval (
             (evalSystem {
               programs.moon-crab.slssteam.enable = true;
+              programs.moon-crab.slssteam.flavor = "upstream";
               programs.moon-crab.cloudredirect.enable = true;
             }).config.system.build.toplevel.drvPath
           );
           badCloudRedirectNoInjection = builtins.tryEval (
             (evalSystem {
-              programs.moon-crab.slssteam.flavor = "moon";
               programs.moon-crab.cloudredirect.enable = true;
             }).config.system.build.toplevel.drvPath
           );
           badCloudRedirectDisableCloud = builtins.tryEval (
             (evalSystem {
               programs.moon-crab.slssteam.enable = true;
-              programs.moon-crab.slssteam.flavor = "moon";
               programs.moon-crab.cloudredirect.enable = true;
               programs.moon-crab.slssteam.settings.DisableCloud = true;
             }).config.system.build.toplevel.drvPath
@@ -185,7 +187,6 @@
           badCloudRedirectDisableCloudString = builtins.tryEval (
             (evalSystem {
               programs.moon-crab.slssteam.enable = true;
-              programs.moon-crab.slssteam.flavor = "moon";
               programs.moon-crab.cloudredirect.enable = true;
               programs.moon-crab.slssteam.settings.DisableCloud = "yes";
             }).config.system.build.toplevel.drvPath
@@ -199,14 +200,12 @@
           badSteamOffLuatools = builtins.tryEval (
             (evalSystem {
               programs.moon-crab.steam.enable = false;
-              programs.moon-crab.slssteam.flavor = "moon";
               programs.moon-crab.luatools.enable = true;
             }).config.system.build.toplevel.drvPath
           );
           badSteamOffCloudRedirect = builtins.tryEval (
             (evalSystem {
               programs.moon-crab.steam.enable = false;
-              programs.moon-crab.slssteam.flavor = "moon";
               programs.moon-crab.slssteam.enable = true;
               programs.moon-crab.cloudredirect.enable = true;
             }).config.system.build.toplevel.drvPath
@@ -225,6 +224,20 @@
         {
           eval-bare-steam-off = expect "bare-steam-off" (
             if !(bare.config.programs.steam.enable or false) then "off" else ""
+          );
+          eval-default-flavor = expect "default-flavor" (
+            if bare.config.programs.moon-crab.slssteam.flavor == "moon" then "moon" else ""
+          );
+          eval-upstream-flavor = expect "upstream-flavor" (
+            if
+              upstream.config.programs.moon-crab.slssteam.flavor == "upstream"
+              && upstream.config.programs.steam.enable
+              && upstream.config.programs.steam.package.drvPath != pkgs.steam.drvPath
+              && !(upstream.config.programs.moon-crab.slssteam.settings ? DisableCloud)
+            then
+              "upstream"
+            else
+              ""
           );
           eval-full-steam-on = expect "full-steam-on" (
             if fullMoon.config.programs.steam.enable then "on" else ""
