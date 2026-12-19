@@ -59,8 +59,13 @@ import the module and use `packages`/`overlays.default` directly.
   as a 64-bit object, slsteam-moon since v3.0 as the 64-bit object for the
   steamrt64 client (the Makefile dropped `-m32` and `library-inject.so`; the
   ogb4n/slsteam-moon-x64 interim port is retired), and Lumen from main so the
-  steamrt64 peerauth fix ships ahead of its next release. NEEDED stays
-  minimal (pthread/dl + standard libs); curl resolves via dlopen at runtime.
+  steamrt64 peerauth fix ships ahead of its next release. SLSsteam.so's
+  NEEDED stays minimal (pthread/dl + standard libs) and it is linked with
+  `-Wl,--build-id`; curl resolves via dlopen at runtime. slsteam-moon also
+  builds `bin/pattern-refresh`, linked against Nix curl/openssl with a
+  RUNPATH; the Steam FHS wrapper's `extraPreBwrapCmds` runs it on the host
+  before Steam enters bwrap, using upstream's cache-only fast path plus a
+  detached background refresh.
 - lumen and luatools are pinned to main, not to their release zips: the
   steamrt64 fixes landed after v2.9 and have no release yet.
   `ci/update-versions.sh` only moves those pins forward when a new release
