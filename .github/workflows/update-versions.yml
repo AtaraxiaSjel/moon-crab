@@ -1,0 +1,74 @@
+name: update versions
+
+on:
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-versions
+  cancel-in-progress: false
+
+jobs:
+  update-versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+      - name: Refresh versions.json
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: ./ci/update-versions.sh
+      - name: Commit and push
+        id: push
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- nix/versions.json nix/packages/artitux-cargo.lock; then
+            echo "nothing to update"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git checkout -B chore/update-versions
+          git add nix/versions.json nix/packages/artitux-cargo.lock
+          git -c user.name="github-actions[bot]" \
+            -c user.email="github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore(versions): update upstream packages"
+          git push --force origin chore/update-versions
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Open or update PR
+        if: steps.push.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          OWNER: ${{ github.repository_owner }}
+          BRANCH: chore/update-versions
+        run: |
+          set -euo pipefail
+          TITLE="chore(versions): update upstream packages"
+          BODY="Automated daily update of \`nix/versions.json\` and \`nix/packages/artitux-cargo.lock\`. Auto-merges after \`check\` passes. cc @${OWNER}"
+          PR_NUM=$(gh pr list --head "$BRANCH" --state open \
+            --json number,headRepositoryOwner \
+            | jq -r --arg owner "$OWNER" \
+              '[.[] | select(.headRepositoryOwner.login == $owner) | .number][0] // empty')
+          gh label create dependencies --color 0366d6 \
+            --description "Upstream dependency bump" --force >/dev/null 2>&1 || true
+          if [ -n "$PR_NUM" ]; then
+            gh pr edit "$PR_NUM" --title "$TITLE" --body "$BODY" \
+              --add-assignee "$OWNER" --add-label dependencies
+          else
+            gh pr create --head "$BRANCH" --title "$TITLE" --body "$BODY" \
+              --assignee "$OWNER" --label dependencies
+          fi

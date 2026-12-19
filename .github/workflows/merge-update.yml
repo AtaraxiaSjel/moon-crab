@@ -1,0 +1,93 @@
+name: merge update PR
+
+on:
+  workflow_run:
+    workflows: ["check"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: merge-update
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v7
+      - name: Merge verified update PR
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_READ_TOKEN: ${{ github.token }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          EVENT_PATH: ${{ github.event_path }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          RUN_PR=$(jq -r '.workflow_run.pull_requests[0].number // empty' "$EVENT_PATH")
+          RUN_PR_SHA=$(jq -r '.workflow_run.pull_requests[0].head.sha // empty' "$EVENT_PATH")
+          if [ -z "$RUN_PR_SHA" ]; then
+            RUN_PR_SHA="$RUN_HEAD_SHA"
+          fi
+
+          PR_JSON=""
+          if [ -n "$RUN_PR" ]; then
+            PR_JSON=$(GH_TOKEN="$GH_READ_TOKEN" gh pr view "$RUN_PR" \
+              --json number,state,headRefName,headRefOid,headRepositoryOwner)
+          else
+            PR_JSON=$(GH_TOKEN="$GH_READ_TOKEN" gh pr list --state open \
+              --json number,state,headRefName,headRefOid,headRepositoryOwner \
+              | jq -c --arg owner "$REPO_OWNER" --arg sha "$RUN_PR_SHA" '
+                  [.[]
+                   | select(.headRepositoryOwner.login == $owner)
+                   | select(.headRefName == "chore/update-versions"
+                             or .headRefName == "chore/update-flake")
+                   | select(.headRefOid == $sha)][0] // empty')
+          fi
+
+          if [ -n "$PR_JSON" ]; then
+            PR_NUM=$(printf '%s\n' "$PR_JSON" | jq -r '.number // empty')
+          else
+            PR_NUM=""
+          fi
+
+          if [ -z "$PR_NUM" ]; then
+            echo "::warning::No open update PR found for ${RUN_PR_SHA}"
+            exit 0
+          fi
+
+          PR_STATE=$(printf '%s\n' "$PR_JSON" | jq -r '.state // empty')
+          PR_HEAD_REF=$(printf '%s\n' "$PR_JSON" | jq -r '.headRefName // empty')
+          PR_HEAD=$(printf '%s\n' "$PR_JSON" | jq -r '.headRefOid // empty')
+          PR_OWNER=$(printf '%s\n' "$PR_JSON" | jq -r '.headRepositoryOwner.login // empty')
+
+          if [ "$PR_OWNER" != "$REPO_OWNER" ]; then
+            echo "::error::PR #$PR_NUM is from unexpected owner '$PR_OWNER' (expected '$REPO_OWNER')"
+            exit 1
+          fi
+          if [ "$PR_STATE" != "OPEN" ] && [ "$PR_STATE" != "open" ]; then
+            echo "::warning::PR #$PR_NUM is not open (state: $PR_STATE)"
+            exit 0
+          fi
+          if [ "$PR_HEAD_REF" != "chore/update-versions" ] && [ "$PR_HEAD_REF" != "chore/update-flake" ]; then
+            echo "::warning::PR #$PR_NUM branch '$PR_HEAD_REF' is not an update branch"
+            exit 0
+          fi
+          if [ "$PR_HEAD" != "$RUN_PR_SHA" ]; then
+            echo "::warning::PR #$PR_NUM head $PR_HEAD does not match checked commit $RUN_PR_SHA"
+            exit 0
+          fi
+
+          GH_TOKEN="$GH_TOKEN" gh pr merge "$PR_NUM" --rebase --match-head-commit "$PR_HEAD"

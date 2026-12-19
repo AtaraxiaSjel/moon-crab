@@ -2,7 +2,11 @@ name: check
 
 on:
   push:
+    branches: [dev]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -13,6 +17,10 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@v23
       - uses: DeterminateSystems/magic-nix-cache-action@v15
       - run: nix flake check --print-build-logs
+      - run: >-
+          nix build --print-build-logs
+          .#slssteam .#slsteam-moon .#lumen .#luatools
+          .#cloudredirect-moon .#lumen-dist .#assella .#artitux .#artitux-kmod
       - run: |
           nix fmt
           git diff --exit-code

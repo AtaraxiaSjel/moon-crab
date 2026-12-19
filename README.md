@@ -62,8 +62,10 @@ directly.
   `luatools.nix`, `assella.nix`, `artitux.nix`.
 - `ci/update-versions.sh` — refreshes versions.json from latest GitHub
   releases (tag + hash together, never by hand).
-- `.github/workflows/` — `check.yml` (flake check + fmt), `sync.yml` (weekly
-  version-bump PR).
+- `.github/workflows/` — `check.yml` (flake check, builds, fmt),
+  `update-versions.yml` (daily version-bump PR), `update-flake.yml` (weekly
+  `flake.lock` bump PR), `merge-update.yml` (auto-merge update PRs on green
+  check).
 
 ## Notes
 
