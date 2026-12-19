@@ -95,25 +95,29 @@
           pkgs = pkgsFor system;
           lib = nixpkgs.lib;
 
-          evalSystem =
-            extraModule:
+          evalSystemWith =
+            base: extraModule:
             lib.nixosSystem {
               inherit system;
               modules = [
                 self.nixosModules.default
                 {
                   nixpkgs.config.allowUnfree = true;
-                  users.users.alice.isNormalUser = true;
-                  programs.moon-crab.user = "alice";
                   boot.loader.grub.enable = false;
                   fileSystems."/" = {
                     device = "/dev/null";
                     fsType = "tmpfs";
                   };
                 }
+                base
                 extraModule
               ];
             };
+
+          evalSystem = evalSystemWith {
+            users.users.alice.isNormalUser = true;
+            programs.moon-crab.user = "alice";
+          };
 
           # A passing eval test: compute the probe string at eval time, fail
           # the build if it comes out empty.
@@ -220,6 +224,108 @@
             programs.moon-crab.steam.enable = false;
           };
           steamOffNoFeatures = builtins.tryEval steamOffNoFeaturesSystem.config.system.build.toplevel.drvPath;
+
+          # Auto-detect the sole normal user (alice) without explicit user.
+          autoDetectSingleSystem =
+            evalSystemWith
+              {
+                users.users.alice.isNormalUser = true;
+              }
+              {
+                programs.moon-crab.slssteam.enable = true;
+              };
+          autoDetectSingle = builtins.tryEval (autoDetectSingleSystem.config.system.build.toplevel.drvPath);
+
+          # Zero normal users: moon needs a user (default DisableCloud write),
+          # upstream plain injection and steam-only do not.
+          noUsersMoon = builtins.tryEval (
+            (evalSystemWith { } {
+              programs.moon-crab.slssteam.enable = true;
+            }).config.system.build.toplevel.drvPath
+          );
+          noUsersUpstream = builtins.tryEval (
+            (evalSystemWith { } {
+              programs.moon-crab.slssteam.enable = true;
+              programs.moon-crab.slssteam.flavor = "upstream";
+            }).config.system.build.toplevel.drvPath
+          );
+          noUsersSteamOnly = builtins.tryEval (
+            (evalSystemWith { } {
+              programs.moon-crab.steam.enable = true;
+            }).config.system.build.toplevel.drvPath
+          );
+
+          # Two normal users: auto-detect is ambiguous, explicit user works.
+          twoUsersNoExplicit = builtins.tryEval (
+            (evalSystemWith
+              {
+                users.users.alice.isNormalUser = true;
+                users.users.bob.isNormalUser = true;
+              }
+              {
+                programs.moon-crab.luatools.enable = true;
+              }
+            ).config.system.build.toplevel.drvPath
+          );
+          twoUsersExplicitSystem =
+            evalSystemWith
+              {
+                users.users.alice.isNormalUser = true;
+                users.users.bob.isNormalUser = true;
+              }
+              {
+                programs.moon-crab.user = "alice";
+                programs.moon-crab.luatools.enable = true;
+              };
+          twoUsersExplicit = builtins.tryEval (twoUsersExplicitSystem.config.system.build.toplevel.drvPath);
+
+          # Invalid explicit targets.
+          invalidUserNotNormal = builtins.tryEval (
+            (evalSystemWith
+              {
+                users.users.alice.isNormalUser = false;
+              }
+              {
+                programs.moon-crab.user = "alice";
+                programs.moon-crab.slssteam.enable = true;
+              }
+            ).config.system.build.toplevel.drvPath
+          );
+          invalidUserMissing = builtins.tryEval (
+            (evalSystemWith
+              {
+                users.users.alice.isNormalUser = true;
+              }
+              {
+                programs.moon-crab.user = "ghost";
+                programs.moon-crab.assella = true;
+              }
+            ).config.system.build.toplevel.drvPath
+          );
+          invalidUserHome = builtins.tryEval (
+            (evalSystemWith
+              {
+                users.users.alice.isNormalUser = true;
+                users.users.alice.home = "/var/empty";
+              }
+              {
+                programs.moon-crab.user = "alice";
+                programs.moon-crab.assella = true;
+              }
+            ).config.system.build.toplevel.drvPath
+          );
+
+          # LuaTools service mode requires enable and is ConditionUser-scoped.
+          luatoolsServiceSystem = evalSystem {
+            programs.moon-crab.luatools.enable = true;
+            programs.moon-crab.luatools.service = true;
+          };
+          luatoolsService = builtins.tryEval (luatoolsServiceSystem.config.system.build.toplevel.drvPath);
+          luatoolsServiceWithoutEnable = builtins.tryEval (
+            (evalSystem {
+              programs.moon-crab.luatools.service = true;
+            }).config.system.build.toplevel.drvPath
+          );
         in
         {
           eval-bare-steam-off = expect "bare-steam-off" (
@@ -357,6 +463,65 @@
               "off"
             else
               ""
+          );
+          eval-user-autodetect-single = expect "user-autodetect-single" (
+            if
+              autoDetectSingle.success
+              &&
+                lib.hasInfix "/home/alice"
+                  autoDetectSingleSystem.config.system.activationScripts."moon-crab-slssteam-config".text
+            then
+              "auto"
+            else
+              ""
+          );
+          eval-user-zero-moon-rejected = expect "user-zero-moon-rejected" (
+            if !noUsersMoon.success then "rejected" else ""
+          );
+          eval-user-zero-upstream-accepted = expect "user-zero-upstream-accepted" (
+            if noUsersUpstream.success then "accepted" else ""
+          );
+          eval-user-zero-steam-accepted = expect "user-zero-steam-accepted" (
+            if noUsersSteamOnly.success then "accepted" else ""
+          );
+          eval-user-two-users-no-explicit-rejected = expect "user-two-users-no-explicit-rejected" (
+            if !twoUsersNoExplicit.success then "rejected" else ""
+          );
+          eval-user-two-users-explicit = expect "user-two-users-explicit" (
+            if
+              twoUsersExplicit.success
+              &&
+                lib.hasInfix "/home/alice"
+                  twoUsersExplicitSystem.config.system.activationScripts."moon-crab-luatools".text
+            then
+              "alice"
+            else
+              ""
+          );
+          eval-user-not-normal-rejected = expect "user-not-normal-rejected" (
+            if !invalidUserNotNormal.success then "rejected" else ""
+          );
+          eval-user-missing-rejected = expect "user-missing-rejected" (
+            if !invalidUserMissing.success then "rejected" else ""
+          );
+          eval-user-home-empty-rejected = expect "user-home-empty-rejected" (
+            if !invalidUserHome.success then "rejected" else ""
+          );
+          eval-luatools-service-condition = expect "luatools-service-condition" (
+            if
+              luatoolsService.success
+              && (luatoolsServiceSystem.config.systemd.user.services ? "moon-crab-lumen")
+              &&
+                (luatoolsServiceSystem.config.systemd.user.services."moon-crab-lumen".unitConfig.ConditionUser
+                  or null
+                ) == "alice"
+            then
+              "condition-user"
+            else
+              ""
+          );
+          eval-luatools-service-requires-enable = expect "luatools-service-requires-enable" (
+            if !luatoolsServiceWithoutEnable.success then "rejected" else ""
           );
         }
       );

@@ -30,8 +30,11 @@ Artitux.
 ```
 
 No home-manager involved: user-scoped files are written by system activation
-snippets on every `nixos-rebuild switch`. With zero or several normal users,
-set `programs.moon-crab.user` explicitly.
+snippets on every `nixos-rebuild switch`. The target must be a normal user
+(`isNormalUser = true`) with a real home directory (not `/var/empty`). With
+exactly one normal user that user is auto-detected; with zero or several
+normal users set `programs.moon-crab.user` explicitly (an explicit value
+overrides auto-detection).
 
 The NixOS module injects its own overlay: every moon-crab package is built
 from this flake's pinned nixpkgs (follow-aware, if you override
@@ -137,6 +140,11 @@ import the module and use `packages`/`overlays.default` directly.
   has a DKMS Makefile target so kbuild `modules_install` is used;
   `MODULE_VERSION` lives in `kmod/main.c`; the userspace `make cli` helper is
   not packaged.
-- Activation helper contract: activation snippets run as the resolved user
-  with `HOME` set and `run`/`own` helpers in scope; failures are recorded via
-  `_status` without aborting the switch.
+- Activation helper contract: activation snippets run as root with `HOME`,
+  `USER`, and `LOGNAME` set to the target user; `run`/`own` helpers are in
+  scope (`own` chowns to the target); failures are recorded via `_status`
+  without aborting the switch.
+- `luatools.service` installs a systemd user unit restricted to the target
+  user via `ConditionUser`. Plain moon `slssteam.enable` needs a target user
+  (because the moon default `DisableCloud` writes `config.yaml`); upstream
+  plain injection does not.

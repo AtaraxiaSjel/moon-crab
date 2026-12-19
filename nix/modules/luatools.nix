@@ -172,11 +172,12 @@ in
       ];
     })
 
-    (lib.mkIf (cfg.luatools.enable && cfg.luatools.service) {
+    (lib.mkIf (cfg.luatools.enable && cfg.luatools.service && userScoped) {
       systemd.user.services."moon-crab-lumen" = {
         description = "Lumen backend for LuaTools (slsteam-moon)";
         after = [ "graphical-session.target" ];
         wantedBy = [ "default.target" ];
+        unitConfig.ConditionUser = target.user;
         serviceConfig = {
           Type = "simple";
           ExecStart = "${entry}/bin/lumen";

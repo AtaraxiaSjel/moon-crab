@@ -4,8 +4,18 @@ let
   target = import ../lib/target.nix { inherit config lib; };
   cfg = config.programs.moon-crab;
 
+  # Moon injection without CloudRedirect applies a default DisableCloud=true,
+  # which writes ~/.config/SLSsteam/config.yaml and therefore needs a user.
   needsUser =
-    cfg.slssteam.settings != { } || cfg.luatools.enable || cfg.assella || cfg.cloudredirect.enable;
+    cfg.slssteam.settings != { }
+    || (cfg.slssteam.enable && cfg.slssteam.flavor == "moon" && !cfg.cloudredirect.enable)
+    || cfg.luatools.enable
+    || cfg.assella
+    || cfg.cloudredirect.enable;
+
+  targetExists = target.user != null && config.users.users ? ${target.user};
+  targetIsNormal = targetExists && (config.users.users.${target.user}.isNormalUser or false);
+  targetHomeValid = targetExists && target.home != null && target.home != "/var/empty";
 
   disableCloud = cfg.slssteam.settings.DisableCloud or null;
   disableCloudTruthy =
@@ -30,8 +40,10 @@ in
       description = ''
         The user the user-scoped features (SLSsteam config, LuaTools,
         CloudRedirect, ASSella) are configured for. Leave unset when the
-        system has exactly one normal user — that one is used. With zero or
-        several normal users, set it explicitly.
+        system has exactly one normal user — that one is used; an explicit
+        value overrides auto-detection. With zero or several normal users, set
+        it explicitly. The target user must exist, have isNormalUser = true,
+        and have a real home directory (not /var/empty).
       '';
     };
 
@@ -123,7 +135,9 @@ in
       '';
       service = lib.mkEnableOption ''
         running Lumen as a systemd user service (starts at login,
-        Restart=on-failure) instead of the steam-wrapper sidecar.
+        Restart=on-failure) instead of the steam-wrapper sidecar. Requires
+        luatools.enable = true; the unit is restricted to the target user via
+        ConditionUser.
       '';
     };
 
@@ -225,6 +239,33 @@ in
         moon-crab: a user-scoped option is set, but no target user resolves
         (zero or several normal users on this system). Set
         programs.moon-crab.user = "<name>";.
+      '';
+    }
+    {
+      assertion = target.user == null || !targetExists || targetIsNormal;
+      message = ''
+        programs.moon-crab target user "${
+          if target.user == null then "<unset>" else toString target.user
+        }" exists but is not a normal user. Set
+        users.users.${if target.user == null then "<name>" else toString target.user}.isNormalUser = true.
+      '';
+    }
+    {
+      assertion = target.user == null || !targetExists || !targetIsNormal || targetHomeValid;
+      message = ''
+        programs.moon-crab target user "${
+          if target.user == null then "<unset>" else toString target.user
+        }" has no usable home directory (home is unset or "/var/empty"). Set
+        users.users.${
+          if target.user == null then "<name>" else toString target.user
+        }.home to a real home directory.
+      '';
+    }
+    {
+      assertion = !cfg.luatools.service || cfg.luatools.enable;
+      message = ''
+        programs.moon-crab.luatools.service = true requires
+        programs.moon-crab.luatools.enable = true.
       '';
     }
   ];
