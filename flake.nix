@@ -71,14 +71,17 @@
 
       # Re-exports self.packages (built against this flake's pinned nixpkgs):
       # no second nixpkgs instance, new attribute names only. The two SLSsteam
-      # LD_AUDIT libs are the exception: they are injected into the host Steam
-      # FHS process, so their glibc must match that Steam package — build them
-      # from the consumer's nixpkgs (final).
+      # LD_AUDIT libs are rebuilt from the consumer's nixpkgs (final) because
+      # they are injected into the host Steam FHS process and their glibc must
+      # match that Steam package. artitux-kmod is excluded entirely: an overlay
+      # cannot see boot.kernelPackages, so the module builds it directly
+      # against the host kernel.
       overlays.default = final: prev: {
         moon-crab =
           removeAttrs self.packages.${final.stdenv.hostPlatform.system} [
             "slssteam"
             "slsteam-moon"
+            "artitux-kmod"
             "default"
           ]
           // {
@@ -94,6 +97,12 @@
         let
           pkgs = pkgsFor system;
           lib = nixpkgs.lib;
+
+          pkgsWithOverlay = import nixpkgs {
+            inherit system;
+            config.allowUnfree = true;
+            overlays = [ self.overlays.default ];
+          };
 
           evalSystemWith =
             base: extraModule:
@@ -150,6 +159,10 @@
             programs.moon-crab.artitux.enable = true;
             programs.moon-crab.artitux.kmod.enable = true;
             programs.moon-crab.artitux.kmod.autoload = false;
+          };
+          artituxWithSteam = evalSystem {
+            programs.moon-crab.artitux.enable = true;
+            programs.moon-crab.steam.enable = true;
           };
           cloudRedirect = evalSystem {
             programs.moon-crab.slssteam.enable = true;
@@ -430,8 +443,39 @@
               && lib.any (p: p.pname or "" == "artitux") fullArtitux.config.programs.moon-crab.steam.extraPkgs
               && fullArtitux.config.boot.extraModulePackages != [ ]
               && lib.elem "artitux_kmod" fullArtitux.config.boot.kernelModules
+              && !(fullArtitux.config.programs.steam.enable or false)
             then
               "present"
+            else
+              ""
+          );
+          eval-overlay-artitux-kmod-absent = expect "overlay-artitux-kmod-absent" (
+            if (pkgsWithOverlay.moon-crab ? "artitux") && !(pkgsWithOverlay.moon-crab ? "artitux-kmod") then
+              "excluded"
+            else
+              ""
+          );
+          eval-artitux-kmod-host-kernel = expect "artitux-kmod-host-kernel" (
+            if
+              lib.any (
+                p:
+                (p.pname or "") == "artitux-kmod"
+                && lib.hasSuffix "-${fullArtitux.config.boot.kernelPackages.kernel.version}" (p.version or "")
+              ) fullArtitux.config.boot.extraModulePackages
+            then
+              "host-kernel"
+            else
+              ""
+          );
+          eval-artitux-steam-override = expect "artitux-steam-override" (
+            if
+              artituxWithSteam.config.programs.steam.enable
+              && artituxWithSteam.config.programs.steam.package.drvPath != pkgs.steam.drvPath
+              && lib.any (
+                p: p.pname or "" == "artitux"
+              ) artituxWithSteam.config.programs.moon-crab.steam.extraPkgs
+            then
+              "overridden"
             else
               ""
           );

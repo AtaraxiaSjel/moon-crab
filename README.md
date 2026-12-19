@@ -39,11 +39,16 @@ overrides auto-detection).
 The NixOS module injects its own overlay: every moon-crab package is built
 from this flake's pinned nixpkgs (follow-aware, if you override
 `moon-crab.inputs.nixpkgs`), not from your system's nixpkgs, and shows up as
-`pkgs.moon-crab.*` in the system pkgs. Two exceptions build from YOUR
-system's nixpkgs, because they must match what they attach to: the SLSsteam
-LD_AUDIT libs (same glibc as the Steam FHS process they audit) and the
-kernel module (the system kernel). If you don't want that overlay, don't
-import the module and use `packages`/`overlays.default` directly.
+`pkgs.moon-crab.*` in the system pkgs. The only exception is the SLSsteam
+LD_AUDIT libs, which are rebuilt from your system's nixpkgs because they
+must match the glibc of the Steam FHS process they audit. `artitux-kmod` is
+not in the overlay at all: an overlay cannot see `boot.kernelPackages`, so
+the NixOS module builds it directly from `config.boot.kernelPackages`.
+Standalone `packages.artitux-kmod` pins the flake's `linuxPackages_latest`
+and is not a drop-in for `boot.extraModulePackages` on another kernel. If
+you don't import the module, instantiate `nix/packages/artitux-kmod.nix`
+through your own `kernelPackages` and use `packages`/`overlays.default`
+directly.
 
 ## Layout
 
@@ -128,9 +133,16 @@ import the module and use `packages`/`overlays.default` directly.
   `nix/packages/artitux-cargo.lock` (refreshed by `ci/update-versions.sh`
   from the hash-verified source), so there is no extra hash to bump.
   `artitux-kmod` must be instantiated through a kernelPackages set
-  (`kernelPackages.callPackage` injects the kernel); the module option builds
-  against the system kernel, the standalone package pins
-  `linuxPackages_latest`.
+  (`kernelPackages.callPackage` injects the kernel): the NixOS module builds
+  it against `config.boot.kernelPackages`, the overlay intentionally omits
+  it, and the standalone package pins the flake's `linuxPackages_latest`.
+  Do not use the standalone package with `boot.extraModulePackages` for a
+  different kernel.
+- `programs.moon-crab.artitux.enable` installs the launcher and Artitux.so
+  system-wide and adds them to the Steam FHS environment only when Steam is
+  enabled explicitly (`programs.moon-crab.steam.enable = true`) or by a
+  feature that turns Steam on (`slssteam`, `luatools`, `cloudredirect`);
+  Artitux alone does not enable Steam.
 - ASSella: release AppImage wrapped with `wrapType2`; strips `QT_PLUGIN_PATH`
   so nixpkgs Qt plugins do not mix with bundled PyQt6 (private-ABI mismatch
   in KDE). `ACCELA.conf` is seeded only when missing with the

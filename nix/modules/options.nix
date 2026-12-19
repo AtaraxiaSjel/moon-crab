@@ -159,7 +159,11 @@ in
     artitux = {
       enable = lib.mkEnableOption ''
         Artitux (LD_PRELOAD runtime for Artifact releases): installs the
-        launcher plus Artitux.so system-wide and into the Steam environment.
+        launcher plus Artitux.so system-wide and adds them to the Steam
+        environment only when Steam is enabled explicitly
+        (programs.moon-crab.steam.enable = true) or by a feature that turns
+        Steam on (slssteam, luatools, cloudredirect); enabling Artitux alone
+        does not enable Steam.
       '';
       kmod = {
         enable = lib.mkEnableOption ''
