@@ -31,6 +31,14 @@
     "version": "3.2",
     "hash": "sha256-3hH9sJwWFUm1/hg5co7NqzeBSlPaR+EtctFg1HEW5j8="
   },
+  "cloudredirect-moon": {
+    "owner": "swwayps",
+    "repo": "cloudredirect-moon",
+    "tag": "v2.6.7",
+    "rev": "e7adf60f1eb80eec5282bc082b9753685737293f",
+    "version": "2.6.7",
+    "hash": "sha256-qG4kIMXW28Z2iB309PAWlc/aBWeciWNMN0AvZgRXaLA="
+  },
   "assella": {
     "owner": "niwia",
     "repo": "ASSella",

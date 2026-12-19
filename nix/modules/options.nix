@@ -11,7 +11,22 @@ let
   target = import ../lib/target.nix { inherit config lib; };
   cfg = config.programs.moon-crab;
 
-  needsUser = cfg.slssteam.settings != { } || cfg.luatools.enable || cfg.assella;
+  needsUser =
+    cfg.slssteam.settings != { } || cfg.luatools.enable || cfg.assella || cfg.cloudredirect.enable;
+
+  disableCloud = cfg.slssteam.settings.DisableCloud or null;
+  disableCloudTruthy =
+    disableCloud == true
+    || (
+      lib.isString disableCloud
+      && lib.elem (lib.toLower disableCloud) [
+        "true"
+        "yes"
+        "on"
+        "y"
+        "1"
+      ]
+    );
 in
 {
   options.programs.moon-crab = {
@@ -20,10 +35,10 @@ in
       default = null;
       example = "alice";
       description = ''
-        The user the user-scoped features (SLSsteam config, LuaTools, ASSella)
-        are configured for. Leave unset when the system has exactly one normal
-        user — that one is used. With zero or several normal users, set it
-        explicitly.
+        The user the user-scoped features (SLSsteam config, LuaTools,
+        CloudRedirect, ASSella) are configured for. Leave unset when the
+        system has exactly one normal user — that one is used. With zero or
+        several normal users, set it explicitly.
       '';
     };
 
@@ -121,6 +136,19 @@ in
 
     assella = lib.mkEnableOption "ASSella (Steam depot downloader)";
 
+    cloudredirect = {
+      enable = lib.mkEnableOption ''
+        CloudRedirect: deploys the LD_PRELOAD hook and CLI for the target user
+        and loads the hook into Steam. Requires
+        programs.moon-crab.slssteam.flavor = "moon" and SLSsteam injection
+        (slssteam.enable or luatools.enable). Configure the provider in Lumen
+        Settings -> Cloud Saves when LuaTools/Lumen is enabled, otherwise in
+        ~/.config/CloudRedirect/config.json. Cloud saves must stay enabled:
+        do not set slssteam.settings.DisableCloud to a truthy value
+        (DisableCloud must be no/false).
+      '';
+    };
+
     artitux = {
       enable = lib.mkEnableOption ''
         Artitux (LD_PRELOAD runtime for Artifact releases): installs the
@@ -151,6 +179,31 @@ in
         programs.moon-crab.slssteam.flavor = "moon": the Lumen backend
         drives slsteam-moon's Lua manifest importer, which upstream
         SLSsteam lacks.
+      '';
+    }
+    {
+      assertion = !cfg.cloudredirect.enable || cfg.slssteam.flavor == "moon";
+      message = ''
+        programs.moon-crab.cloudredirect.enable requires
+        programs.moon-crab.slssteam.flavor = "moon": CloudRedirect is only
+        supported with the slsteam-moon build.
+      '';
+    }
+    {
+      assertion = !cfg.cloudredirect.enable || cfg.slssteam.enable || cfg.luatools.enable;
+      message = ''
+        programs.moon-crab.cloudredirect.enable requires SLSsteam injection:
+        enable programs.moon-crab.slssteam.enable or
+        programs.moon-crab.luatools.enable.
+      '';
+    }
+    {
+      assertion = !cfg.cloudredirect.enable || !disableCloudTruthy;
+      message = ''
+        programs.moon-crab.cloudredirect.enable requires cloud saves/RPCs to
+        stay enabled: remove programs.moon-crab.slssteam.settings.DisableCloud
+        or set it to false (DisableCloud: no in config.yaml). CloudRedirect
+        cannot work while cloud is disabled.
       '';
     }
     {

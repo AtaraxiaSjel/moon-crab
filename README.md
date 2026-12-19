@@ -1,7 +1,8 @@
 # moon-crab
 
 Minimal NixOS flake for the moon stack: SLSsteam injection (upstream or the
-slsteam-moon fork), Lumen + LuaTools, ASSella, and Artitux.
+slsteam-moon fork), Lumen + LuaTools, CloudRedirect hook + CLI, ASSella, and
+Artitux.
 
 ## Use
 
@@ -14,13 +15,15 @@ slsteam-moon fork), Lumen + LuaTools, ASSella, and Artitux.
   programs.moon-crab = {
     slssteam.enable = true;
     slssteam.flavor = "moon"; # "upstream" | "moon" (steamrt64 client)
-    luatools.enable = true;      # needs flavor "moon"
+    luatools.enable = true;      # needs flavor "moon"; configure Cloud Saves in Lumen
+    cloudredirect.enable = true; # needs flavor "moon" + SLSsteam injection; cloud stays enabled
     assella = true;              # optional depot downloader
     artitux.enable = true;       # optional Artifact runtime: launcher + Artitux.so
     artitux.kmod.enable = true;  # optional companion kernel module
     artitux.kmod.autoload = true; # default; false keeps it available but loads manually
     slssteam.settings = {        # optional declarative config.yaml
-      DisableCloud = true;
+      PlayNotOwnedGames = true;
+      # DisableCloud = true conflicts with cloudredirect.enable
     };
   };
 }
@@ -45,9 +48,10 @@ import the module and use `packages`/`overlays.default` directly.
   `ci/update-versions.sh` run) bumps everything.
 - `nix/packages/` — one builder per artefact; both SLSsteam flavors expose the
   same `ldAudit`/`defaultConfig` attributes, so consumers never branch.
+  `cloudredirect-moon` is the prebuilt-binary exception (see Notes).
 - `nix/modules/` — `options.nix` (all options + assertions), `slssteam.nix`
-  (injection), `slssteam-config.nix` (config.yaml), `luatools.nix`, `assella.nix`,
-  `artitux.nix`.
+  (injection), `slssteam-config.nix` (config.yaml), `cloudredirect.nix`,
+  `luatools.nix`, `assella.nix`, `artitux.nix`.
 - `ci/update-versions.sh` — refreshes versions.json from latest GitHub
   releases (tag + hash together, never by hand).
 - `.github/workflows/` — `check.yml` (flake check + fmt), `sync.yml` (weekly
@@ -66,6 +70,11 @@ import the module and use `packages`/`overlays.default` directly.
   RUNPATH; the Steam FHS wrapper's `extraPreBwrapCmds` runs it on the host
   before Steam enters bwrap, using upstream's cache-only fast path plus a
   detached background refresh.
+- With LuaTools enabled, activation also writes the upstream restart launcher
+  path `~/.local/share/SLSsteam/path/steam`, a small wrapper that execs the
+  wrapped NixOS Steam package. Lumen's "Save and restart" preflights
+  `restart_steam.sh --check`, which requires that executable, and the LuaTools
+  backend restart helper prefers the same path.
 - lumen and luatools are pinned to main, not to their release zips: the
   steamrt64 fixes landed after v2.9 and have no release yet.
   `ci/update-versions.sh` only moves those pins forward when a new release
@@ -73,6 +82,26 @@ import the module and use `packages`/`overlays.default` directly.
 - `programs.moon-crab.steam` is a small typed subset (enable/package/extraPkgs/
   extraEnv/extraBwrapArgs + freeform passthrough), shaped so a future
   steam-config-nix import can extend it without reshaping consumers.
+- CloudRedirect is currently pinned to upstream prebuilt tag `v2.6.7`: the
+  checked-in x86-64 `cloud_redirect.so` and `cloud_redirect_cli` are packaged
+  byte-for-byte (no patchelf/strip). Upstream builds them in an Ubuntu 22.04
+  (glibc 2.35) container with static minimal curl/OpenSSL for Steam runtime
+  compatibility; building from source is a future change. Activation copies
+  them to `~/.local/share/CloudRedirect/` (the paths Lumen hardcodes) and
+  seeds `~/.config/CloudRedirect/config.json` with provider `local` only when
+  it is missing, leaving existing config, tokens, storage, logs, `disable`,
+  and stamps untouched. The hook is loaded through the Steam FHS profile after
+  `LD_AUDIT` has been applied, only on real Steam launches (`steam-run` is
+  excluded), and prepends to any existing `LD_PRELOAD` without duplicates.
+  Provider setup is left to Lumen Settings -> Cloud Saves when LuaTools/Lumen
+  is enabled, or to `~/.config/CloudRedirect/config.json` otherwise.
+  CloudRedirect requires SLSsteam flavor `moon` + injection; on the moon stack
+  with CloudRedirect off, `slssteam.settings.DisableCloud` defaults to `true`
+  (explicit `false` wins). Enabling CloudRedirect defaults/writes
+  `DisableCloud: false`, rewriting a stale `yes` left by an earlier
+  CloudRedirect-off run, while truthy explicit `DisableCloud` is rejected by
+  evaluation. Automated checks cover eval/activation wiring only; real Steam
+  launch and cloud-save behavior still need manual testing.
 - The Artitux package builds Artitux.so through upstream's own `cargo xtask`
   and generates the launcher by running upstream's install.sh in the builder
   against a local curl shim (no network; the lib path is rewritten to the

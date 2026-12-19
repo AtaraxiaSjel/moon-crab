@@ -16,11 +16,14 @@
 let
   cfg = config.programs.moon-crab;
   steamCfg = cfg.steam;
+  target = import ../lib/target.nix { inherit config lib; };
 
   sls =
     if cfg.slssteam.flavor == "moon" then pkgs.moon-crab.slsteam-moon else pkgs.moon-crab.slssteam;
 
   injectionOn = cfg.slssteam.enable || cfg.luatools.enable;
+  cloudredirectOn = cfg.cloudredirect.enable;
+  cloudredirectActive = cloudredirectOn && target.home != null;
 
   moonPatternRefresh = cfg.slssteam.flavor == "moon" && injectionOn;
 
@@ -71,9 +74,40 @@ let
     ''
   );
 
+  # The marker rides through pre-bwrap env; steam-run fails the $0 guard and
+  # therefore never loads the hook. extraProfile runs after /etc/profile has
+  # applied extraEnv, so extest/user LD_PRELOAD values stay intact.
+  cloudredirectMarker = lib.optionalString cloudredirectActive (
+    "\n"
+    + ''
+      if [ "''${0##*/}" != "steam-run" ]; then
+        export MOON_CRAB_CLOUDREDIRECT=1
+      fi
+    ''
+  );
+
+  cloudredirectProfile = lib.optionalString cloudredirectActive (
+    let
+      hook = lib.escapeShellArg "${target.home}/.local/share/CloudRedirect/cloud_redirect.so";
+    in
+    ''
+      if [ -n "''${MOON_CRAB_CLOUDREDIRECT:-}" ]; then
+        unset MOON_CRAB_CLOUDREDIRECT
+        cr_so=${hook}
+        if [ -f "$cr_so" ] \
+          && [ "$(od -An -tu1 -j4 -N1 "$cr_so" | tr -d ' ')" = "2" ]; then
+          case ":$LD_PRELOAD:" in
+            *":$cr_so:"*) ;;
+            *) export LD_PRELOAD="$cr_so''${LD_PRELOAD:+:$LD_PRELOAD}" ;;
+          esac
+        fi
+      fi
+    ''
+  );
+
   steamBase = if steamCfg.package != null then steamCfg.package else pkgs.steam;
 
-  steamNeeded = injectionOn;
+  steamNeeded = injectionOn || cloudredirectOn;
   steamOn = if steamCfg.enable == null then steamNeeded else steamCfg.enable;
 
   passthrough = removeAttrs steamCfg [
@@ -84,10 +118,13 @@ let
     "extraBwrapArgs"
   ];
 
-  needsOverride = steamOn && (injectionOn || steamCfg.package != null || steamCfg.extraPkgs != [ ]);
+  needsOverride =
+    steamOn
+    && (injectionOn || cloudredirectOn || steamCfg.package != null || steamCfg.extraPkgs != [ ]);
 
   needsWrap =
     injectionOn
+    || cloudredirectOn
     || steamCfg.extraPkgs != [ ]
     || steamCfg.extraEnv != { }
     || steamCfg.extraBwrapArgs != [ ];
@@ -115,7 +152,8 @@ in
             # load i915/iris, and falls back to llvmpipe; Steam's 32-bit vgui2
             # then gets no GLX visual and fatal-asserts. One read-only bind.
             extraBwrapArgs = [ "--ro-bind /sys /sys" ] ++ steamCfg.extraBwrapArgs;
-            extraPreBwrapCmds = (prev.extraPreBwrapCmds or "") + patternRefreshHook;
+            extraPreBwrapCmds = (prev.extraPreBwrapCmds or "") + patternRefreshHook + cloudredirectMarker;
+            extraProfile = (prev.extraProfile or "") + cloudredirectProfile;
           });
     })
   ];

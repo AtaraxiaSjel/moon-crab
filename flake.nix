@@ -24,6 +24,7 @@
         slsteamMoon = pkgs: pkgs.callPackage ./nix/packages/slsteam-moon.nix { };
         lumenDist = pkgs: pkgs.callPackage ./nix/packages/lumen-dist.nix { };
         luatools = pkgs: pkgs.callPackage ./nix/packages/luatools.nix { };
+        cloudredirectMoon = pkgs: pkgs.callPackage ./nix/packages/cloudredirect-moon.nix { };
         lumen = pkgs: pkgs.callPackage ./nix/packages/lumen.nix { };
         assella = pkgs: pkgs.callPackage ./nix/packages/assella.nix { };
         artitux = pkgs: pkgs.callPackage ./nix/packages/artitux.nix { };
@@ -41,6 +42,7 @@
           ./nix/modules/options.nix
           ./nix/modules/slssteam.nix
           ./nix/modules/slssteam-config.nix
+          ./nix/modules/cloudredirect.nix
           ./nix/modules/luatools.nix
           ./nix/modules/assella.nix
           ./nix/modules/artitux.nix
@@ -58,6 +60,7 @@
           slsteam-moon = builders.slsteamMoon pkgs;
           lumen = builders.lumen pkgs;
           luatools = builders.luatools pkgs;
+          cloudredirect-moon = builders.cloudredirectMoon pkgs;
           lumen-dist = builders.lumenDist pkgs;
           assella = builders.assella pkgs;
           artitux = builders.artitux pkgs;
@@ -141,9 +144,51 @@
             programs.moon-crab.artitux.kmod.enable = true;
             programs.moon-crab.artitux.kmod.autoload = false;
           };
+          cloudRedirect = evalSystem {
+            programs.moon-crab.slssteam.enable = true;
+            programs.moon-crab.slssteam.flavor = "moon";
+            programs.moon-crab.cloudredirect.enable = true;
+          };
+          moonNoCloudRedirect = evalSystem {
+            programs.moon-crab.slssteam.enable = true;
+            programs.moon-crab.slssteam.flavor = "moon";
+          };
+          moonNoCloudRedirectExplicit = evalSystem {
+            programs.moon-crab.slssteam.enable = true;
+            programs.moon-crab.slssteam.flavor = "moon";
+            programs.moon-crab.slssteam.settings.DisableCloud = false;
+          };
           # luatools on the upstream flavor must fail evaluation.
           badCombo = builtins.tryEval (
             (evalSystem { programs.moon-crab.luatools.enable = true; }).config.system.build.toplevel.drvPath
+          );
+          badCloudRedirectFlavor = builtins.tryEval (
+            (evalSystem {
+              programs.moon-crab.slssteam.enable = true;
+              programs.moon-crab.cloudredirect.enable = true;
+            }).config.system.build.toplevel.drvPath
+          );
+          badCloudRedirectNoInjection = builtins.tryEval (
+            (evalSystem {
+              programs.moon-crab.slssteam.flavor = "moon";
+              programs.moon-crab.cloudredirect.enable = true;
+            }).config.system.build.toplevel.drvPath
+          );
+          badCloudRedirectDisableCloud = builtins.tryEval (
+            (evalSystem {
+              programs.moon-crab.slssteam.enable = true;
+              programs.moon-crab.slssteam.flavor = "moon";
+              programs.moon-crab.cloudredirect.enable = true;
+              programs.moon-crab.slssteam.settings.DisableCloud = true;
+            }).config.system.build.toplevel.drvPath
+          );
+          badCloudRedirectDisableCloudString = builtins.tryEval (
+            (evalSystem {
+              programs.moon-crab.slssteam.enable = true;
+              programs.moon-crab.slssteam.flavor = "moon";
+              programs.moon-crab.cloudredirect.enable = true;
+              programs.moon-crab.slssteam.settings.DisableCloud = "yes";
+            }).config.system.build.toplevel.drvPath
           );
         in
         {
@@ -169,7 +214,66 @@
             else
               ""
           );
+          eval-luatools-launcher = expect "luatools-launcher" (
+            if
+              lib.hasInfix "SLSsteam/path/steam"
+                fullMoon.config.system.activationScripts."moon-crab-luatools".text
+            then
+              "wired"
+            else
+              ""
+          );
           eval-bad-combo-fails = expect "bad-combo-fails" (if !badCombo.success then "rejected" else "");
+          eval-cloudredirect = expect "cloudredirect" (
+            if
+              (cloudRedirect.config.system.activationScripts ? "moon-crab-cloudredirect")
+              && (cloudRedirect.config.system.activationScripts ? "moon-crab-slssteam-config")
+              && cloudRedirect.config.programs.moon-crab.slssteam.settings.DisableCloud == false
+              && cloudRedirect.config.programs.steam.package.drvPath != pkgs.steam.drvPath
+            then
+              "present"
+            else
+              ""
+          );
+          eval-moon-no-cloudredirect = expect "moon-no-cloudredirect" (
+            if
+              moonNoCloudRedirect.config.programs.moon-crab.slssteam.settings.DisableCloud == true
+              && (moonNoCloudRedirect.config.system.activationScripts ? "moon-crab-slssteam-config")
+              && !(moonNoCloudRedirect.config.system.activationScripts ? "moon-crab-cloudredirect")
+            then
+              "defaulted"
+            else
+              ""
+          );
+          eval-moon-no-cloudredirect-override = expect "moon-no-cloudredirect-override" (
+            if
+              moonNoCloudRedirectExplicit.config.programs.moon-crab.slssteam.settings.DisableCloud == false
+            then
+              "overridden"
+            else
+              ""
+          );
+          eval-bad-cloudredirect-flavor = expect "bad-cloudredirect-flavor" (
+            if !badCloudRedirectFlavor.success then "rejected" else ""
+          );
+          eval-bad-cloudredirect-no-injection = expect "bad-cloudredirect-no-injection" (
+            if !badCloudRedirectNoInjection.success then "rejected" else ""
+          );
+          eval-bad-cloudredirect-disablecloud = expect "bad-cloudredirect-disablecloud" (
+            if !badCloudRedirectDisableCloud.success then "rejected" else ""
+          );
+          eval-bad-cloudredirect-disablecloud-string = expect "bad-cloudredirect-disablecloud-string" (
+            if !badCloudRedirectDisableCloudString.success then "rejected" else ""
+          );
+          eval-bare-no-defaults = expect "bare-no-defaults" (
+            if
+              !(bare.config.system.activationScripts ? "moon-crab-slssteam-config")
+              && !(bare.config.system.activationScripts ? "moon-crab-cloudredirect")
+            then
+              "absent"
+            else
+              ""
+          );
           eval-full-artitux = expect "full-artitux" (
             if
               lib.any (p: p.pname or "" == "artitux") fullArtitux.config.environment.systemPackages

@@ -102,6 +102,7 @@ echo "slssteam: $SLS_TAG $SLS_REV $SLS_HASH"
 # release (see pin_source): the steamrt64 fixes landed on main after v2.9.
 pin_source "lumen" "swwayps/lumen"
 pin_source "luatools" "swwayps/luatools-moon"
+pin_source "cloudredirect-moon" "swwayps/cloudredirect-moon"
 pin_release "assella" "niwia/ASSella" "ASSella.AppImage"
 pin_source "artitux" "Lumice/artitux"
 

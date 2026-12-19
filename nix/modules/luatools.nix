@@ -19,6 +19,14 @@ let
   plugin = pkgs.moon-crab.luatools;
   entry = pkgs.moon-crab.lumen;
 
+  # Lumen/LuaTools "Save and restart" preflights restart_steam.sh --check,
+  # which requires ~/.local/share/SLSsteam/path/steam (upstream setup.sh
+  # creates it). Re-enter the final NixOS Steam package, which already carries
+  # our LD_AUDIT + CloudRedirect profile injection.
+  steamLauncher = pkgs.writeShellScript "moon-crab-steam-launcher" ''
+    exec ${lib.escapeShellArg "${config.programs.steam.package}/bin/steam"} "$@"
+  '';
+
   # `~/.local/share/Lumen/lumen` execs the raw binary NATIVELY (not via
   # steam-run): Lumen's peerauth must resolve the CEF listener's owner through
   # /proc/PID/{exe,fd}, and inside steam-run those readlinks fail, so it
@@ -114,6 +122,18 @@ in
             # trees behind with up-to-date stamps, so no reinstall would
             # ever repair them. Reassert ownership on every activation.
             own "${dir}" "${stampDir}"
+
+            launcher="$HOME/.local/share/SLSsteam/path/steam"
+            launcher_dir=$(dirname "$launcher")
+            mkdir -p "$launcher_dir"
+            if [ -f "$launcher" ] && [ ! -L "$launcher" ] && cmp -s "${steamLauncher}" "$launcher"; then
+              echo "moon-crab: SLSsteam restart launcher is up to date"
+            else
+              install -m 0755 "${steamLauncher}" "$launcher.tmp.moon-crab"
+              mv -f "$launcher.tmp.moon-crab" "$launcher"
+              echo "moon-crab: installed SLSsteam restart launcher"
+            fi
+            own "$launcher_dir" "$HOME/.local/share/SLSsteam"
           '';
     })
 
