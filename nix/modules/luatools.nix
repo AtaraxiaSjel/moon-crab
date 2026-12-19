@@ -1,10 +1,4 @@
-# LuaTools stack: Lumen backend + LuaTools plugin under ~/.local/share/Lumen.
-#
-# Both dists are assembled in the store (packages/lumen-dist.nix,
-# packages/luatools.nix); the activation copies them into real directories
-# because Lumen and the plugin write state at runtime (config, manifest
-# packs, logs). The raw binary runs NATIVELY via a shim, never inside
-# steam-run (see below).
+# LuaTools/Lumen activation and user files.
 {
   config,
   lib,

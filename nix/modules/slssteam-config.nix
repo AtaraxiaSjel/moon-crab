@@ -1,12 +1,4 @@
-# User-scoped half of SLSsteam: the declarative config.yaml.
-#
-# settings (options.nix) is merged over the active flavor's own default config
-# with yq-go; the result lands at ~/.config/SLSsteam/config.yaml as a real
-# file (SLSsteam's watcher and the LuaTools plugin rewrite it at runtime, so
-# a store symlink would silently break). The LuaTools plugin owns ManifestPins
-# and FakeAppIds between switches — those keys are carried over from the live
-# file on every activation unless the user declared them (a declared key is
-# the user's, and resetting it is the point).
+# Declarative config.yaml merged over the active flavor's default.
 {
   config,
   lib,

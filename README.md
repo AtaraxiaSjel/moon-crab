@@ -62,37 +62,50 @@ import the module and use `packages`/`overlays.default` directly.
 - All three moon-stack builds compile from source (rev + NAR hash): upstream
   as a 64-bit object, slsteam-moon since v3.0 as the 64-bit object for the
   steamrt64 client (the Makefile dropped `-m32` and `library-inject.so`; the
-  ogb4n/slsteam-moon-x64 interim port is retired), and Lumen from main so the
-  steamrt64 peerauth fix ships ahead of its next release. SLSsteam.so's
-  NEEDED stays minimal (pthread/dl + standard libs) and it is linked with
-  `-Wl,--build-id`; curl resolves via dlopen at runtime. slsteam-moon also
-  builds `bin/pattern-refresh`, linked against Nix curl/openssl with a
-  RUNPATH; the Steam FHS wrapper's `extraPreBwrapCmds` runs it on the host
-  before Steam enters bwrap, using upstream's cache-only fast path plus a
-  detached background refresh.
+  ogb4n/slsteam-moon-x64 interim port is retired), and Lumen from its pinned
+  source tree. Upstream SLSsteam vendors protobuf/yaml-cpp/libmem/LuaBridge,
+  takes only curl/dbus/luajit from nixpkgs, and bakes `GIT_COMMIT_HASH` from
+  the pinned rev. SLSsteam.so's NEEDED stays minimal (pthread/dl + standard
+  libs) and it is linked with `-Wl,--build-id`; curl resolves via dlopen at
+  runtime. slsteam-moon also builds `bin/pattern-refresh`, linked against Nix
+  curl/openssl with a RUNPATH; the Steam FHS wrapper's `extraPreBwrapCmds`
+  runs it on the host before Steam enters bwrap, using upstream's cache-only
+  fast path plus a detached background refresh.
 - With LuaTools enabled, activation also writes the upstream restart launcher
   path `~/.local/share/SLSsteam/path/steam`, a small wrapper that execs the
   wrapped NixOS Steam package. Lumen's "Save and restart" preflights
   `restart_steam.sh --check`, which requires that executable, and the LuaTools
   backend restart helper prefers the same path.
-- lumen and luatools are pinned to main, not to their release zips: the
-  steamrt64 fixes landed after v2.9 and have no release yet.
-  `ci/update-versions.sh` only moves those pins forward when a new release
-  tag appears — it never rolls a HEAD pin back to the tag's rev.
+- LuaTools/Lumen execution: dists are assembled in the store and copied by
+  activation into real `~/.local/share/Lumen` dirs because the runtime writes
+  config, manifest packs, and logs there. The Lumen binary runs natively via a
+  shim, never inside `steam-run`: peerauth reads `/proc/PID/{exe,fd}`
+  readlinks (which bwrap breaks) and the audit environment is dropped.
+- `lumen`, `luatools`, and `slsteam-moon` are built from the source pins in
+  `nix/versions.json` (currently `v3.2`), not release zips;
+  `ci/update-versions.sh` advances source pins to the latest release tag and
+  never rolls a HEAD pin back to the tag's rev.
+- `slssteam.settings` merge: merged with yq-go over the active flavor's
+  default config into a real `~/.config/SLSsteam/config.yaml`, not a store
+  symlink (SLSsteam's watcher and LuaTools rewrite it at runtime). Live
+  `ManifestPins`/`FakeAppIds` are carried over on every activation unless
+  declared explicitly.
 - `programs.moon-crab.steam` is a small typed subset (enable/package/extraPkgs/
   extraEnv/extraBwrapArgs + freeform passthrough), shaped so a future
   steam-config-nix import can extend it without reshaping consumers.
-- CloudRedirect is currently pinned to upstream prebuilt tag `v2.6.7`: the
-  checked-in x86-64 `cloud_redirect.so` and `cloud_redirect_cli` are packaged
-  byte-for-byte (no patchelf/strip). Upstream builds them in an Ubuntu 22.04
-  (glibc 2.35) container with static minimal curl/OpenSSL for Steam runtime
-  compatibility; building from source is a future change. Activation copies
-  them to `~/.local/share/CloudRedirect/` (the paths Lumen hardcodes) and
-  seeds `~/.config/CloudRedirect/config.json` with provider `local` only when
-  it is missing, leaving existing config, tokens, storage, logs, `disable`,
-  and stamps untouched. The hook is loaded through the Steam FHS profile after
-  `LD_AUDIT` has been applied, only on real Steam launches (`steam-run` is
-  excluded), and prepends to any existing `LD_PRELOAD` without duplicates.
+- CloudRedirect is currently pinned to upstream prebuilt tag `v2.6.7`:
+  upstream's checked-in x86-64 binaries `cloud_redirect.so` and
+  `cloud_redirect_cli` (fetched by revision from upstream's repo) are
+  packaged byte-for-byte (no patchelf/strip). Upstream builds them in an
+  Ubuntu 22.04 (glibc 2.35) container with static minimal curl/OpenSSL for
+  Steam runtime compatibility; building from source is a future change.
+  Activation copies them to `~/.local/share/CloudRedirect/` (the paths Lumen
+  hardcodes) and seeds `~/.config/CloudRedirect/config.json` with provider
+  `local` only when it is missing, leaving existing config, tokens, storage,
+  logs, `disable`, and stamps untouched. The hook is loaded through the Steam
+  FHS profile after `LD_AUDIT` has been applied, only on real Steam launches
+  (`steam-run` is excluded), and prepends to any existing `LD_PRELOAD` without
+  duplicates.
   Provider setup is left to Lumen Settings -> Cloud Saves when LuaTools/Lumen
   is enabled, or to `~/.config/CloudRedirect/config.json` otherwise.
   CloudRedirect requires SLSsteam flavor `moon` + injection; on the moon stack
@@ -112,3 +125,15 @@ import the module and use `packages`/`overlays.default` directly.
   (`kernelPackages.callPackage` injects the kernel); the module option builds
   against the system kernel, the standalone package pins
   `linuxPackages_latest`.
+- ASSella: release AppImage wrapped with `wrapType2`; strips `QT_PLUGIN_PATH`
+  so nixpkgs Qt plugins do not mix with bundled PyQt6 (private-ABI mismatch
+  in KDE). `ACCELA.conf` is seeded only when missing with the
+  installer-forced keys, never managed (QSettings rewrites it).
+- `artitux_kmod`: per-process UMIP (SGDT/SIDT) fixup and lazy userspace
+  `XCR0=0x7` for VBS 2.0 releases, exposed via `/dev/artitux`; upstream only
+  has a DKMS Makefile target so kbuild `modules_install` is used;
+  `MODULE_VERSION` lives in `kmod/main.c`; the userspace `make cli` helper is
+  not packaged.
+- Activation helper contract: activation snippets run as the resolved user
+  with `HOME` set and `run`/`own` helpers in scope; failures are recorded via
+  `_status` without aborting the switch.

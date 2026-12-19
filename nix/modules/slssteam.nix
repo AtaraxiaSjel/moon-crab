@@ -1,12 +1,4 @@
-# SLSsteam injection: one override of the Steam package carrying LD_AUDIT
-# from the active flavor; the moon flavor also refreshes signed pattern
-# metadata on the host before Steam enters bwrap.
-#
-# The two flavors ship the same single-artefact shape (upstream: one
-# SLSsteam.so, moon: one 64-bit SLSsteam.so for the steamrt64 client) and
-# both builders expose the same `ldAudit` attribute — so this module has no
-# flavor branches, only one path selection. slssteam-config.nix owns the
-# declarative config.yaml half.
+# Steam injection via one package override carrying LD_AUDIT.
 {
   config,
   lib,

@@ -1,9 +1,4 @@
-# ASSella desktop app: the release AppImage wrapped with wrapType2 (see
-# packages/assella.nix), plus a seeded ACCELA.conf.
-#
-# Seeded, not managed: QSettings rewrites this file, so a store symlink would
-# break; the seed only lands when the file does not exist yet, with the same
-# keys ASSella's own installer forces (making it defer to SLSsteam).
+# ASSella install and seeded (not managed) ACCELA.conf.
 {
   config,
   lib,

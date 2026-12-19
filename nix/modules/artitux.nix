@@ -1,6 +1,4 @@
-# Artitux: the launcher + Artitux.so from the injected overlay namespace.
-# artitux_kmod always builds against the SYSTEM kernel: kernelPackages.callPackage
-# injects kernel + kernelModuleMakeFlags (a kernel module must match its kernel).
+# Artitux launcher/runtime and optional kernel module wiring.
 {
   config,
   lib,

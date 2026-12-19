@@ -1,5 +1,4 @@
-# Resolves programs.moon-crab.user (or the auto-detected single normal user)
-# to the user + home directory every user-scoped feature writes into.
+# Resolve explicit user or auto-detect the single normal user.
 { config, lib }:
 let
   normalUsers = lib.attrNames (lib.filterAttrs (_: u: u.isNormalUser or false) config.users.users);

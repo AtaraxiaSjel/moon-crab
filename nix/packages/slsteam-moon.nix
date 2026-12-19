@@ -1,16 +1,4 @@
-# slsteam-moon built from source: the single 64-bit audit object, the
-# res/config.yaml from the same tree (the managed config's merge base), and
-# the native pattern-refresh host helper.
-#
-# Since v3.0 the main project targets the steamrt64 client natively: the
-# Makefile is 64-bit (no -m32) and library-inject.so is gone — a 32-bit
-# libcurl redirect has no business in the 64-bit client, and the fork that
-# carried the x86_64 port (ogb4n/slsteam-moon-x64) is therefore retired.
-# SLSsteam.so needs only -lpthread -ldl: libcurl is resolved via dlopen at
-# runtime (curl/curl.h is compile-only) and luajit is a vendored static
-# archive (luajit headers are compile-only, for the Lua hook signatures).
-# pattern-refresh is a regular host executable linked against Nix curl and
-# OpenSSL; the module runs it on the host before Steam enters bwrap.
+# SLSsteam fork (steamrt64 client) builder.
 {
   lib,
   stdenv,

@@ -1,9 +1,4 @@
-# The LuaTools plugin built from the canonical source tree: upstream's own
-# scripts/build.sh packages plugin/ verbatim (plugin.json, backend/, public/),
-# dropping only runtime state that a fresh checkout never has. Source, not
-# the release zip, because the 64-bit Steam installer fixes live on main
-# while the newest release (v2.9) predates them. The build script's optional
-# lua_tools_fix_index.json refresh needs network; the committed copy ships.
+# LuaTools plugin copied from the pinned source tree.
 {
   lib,
   stdenv,

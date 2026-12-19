@@ -1,13 +1,4 @@
-# Store entry point for an installed Lumen backend. The backend itself lives
-# under ~/.local/share/Lumen (it writes state at runtime); this script only
-# knows how to start it: NATIVELY, not inside steam-run.
-#
-# Lumen's peerauth refuses to attach when it cannot resolve the CEF listener's
-# owner via /proc/PID/{exe,fd} — and inside steam-run (a bwrap sandbox) those
-# readlinks fail, so it logs "refusing to attach ... (owner unknown)" and no
-# menu button ever appears. Native launch keeps full /proc visibility; the
-# audit env is still dropped (lumen.bin is a non-Steam process and must never
-# load the SLSsteam audit object).
+# Lumen store entry point; runs natively outside steam-run.
 {
   lib,
   writeShellScriptBin,

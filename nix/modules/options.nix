@@ -1,11 +1,4 @@
-# The complete option surface of this flake, declared once. Other modules in
-# this directory own the wiring; this file owns only options (plus the
-# cross-feature assertions).
-#
-# programs.moon-crab.steam is intentionally a small typed subset
-# ({enable, package, extraPkgs, extraEnv, extraBwrapArgs} + freeform
-# passthrough) so a future steam-config-nix import can extend it without
-# reshaping every consumer.
+# Central option surface and cross-feature assertions.
 { config, lib, ... }:
 let
   target = import ../lib/target.nix { inherit config lib; };

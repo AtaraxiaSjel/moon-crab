@@ -1,12 +1,4 @@
-# artitux_kmod: the kernel module from the artitux repo — per-process UMIP
-# (SGDT/SIDT) fixup and lazy userspace XCR0=0x7 for VBS 2.0 releases, exposed
-# via /dev/artitux.
-#
-# The version tracks the repo pin (versions.json stays the single source);
-# the module's own MODULE_VERSION lives in kmod/main.c.
-# The upstream Makefile has no plain install target (only DKMS), so kbuild's
-# modules_install is used; the userspace helper (make cli) is not packaged —
-# this flake never runs it, same as slsteam-moon's pattern-refresh.
+# Artitux kernel module built via kbuild modules_install.
 {
   lib,
   stdenv,

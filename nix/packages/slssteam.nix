@@ -1,9 +1,4 @@
-# SLSsteam built from source: one 64-bit audit object plus the
-# res/config.yaml from the same tree (the managed config's merge base).
-#
-# Only curl/dbus/luajit come from nixpkgs — protobuf, yaml-cpp, libmem and
-# LuaBridge are vendored (lib/x86_64, include/). GIT_COMMIT_HASH bakes the
-# pinned rev into the binary (the sandbox has no .git).
+# Upstream SLSsteam 64-bit LD_AUDIT object and config.yaml base.
 {
   lib,
   stdenv,

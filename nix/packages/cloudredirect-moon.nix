@@ -1,10 +1,4 @@
-# CloudRedirect LD_PRELOAD hook + CLI for the moon stack, packaged from
-# upstream's checked-in x86-64 binaries.
-#
-# Upstream builds these in an Ubuntu 22.04 (glibc 2.35) container with static
-# minimal curl/OpenSSL so the hook matches the Steam runtime. Rebuilding from
-# source is a future change; for now copy the binaries byte-for-byte (no
-# patchelf, no strip) so their runtime expectations stay untouched.
+# CloudRedirect prebuilt hook + CLI, copied byte-for-byte.
 {
   lib,
   stdenv,

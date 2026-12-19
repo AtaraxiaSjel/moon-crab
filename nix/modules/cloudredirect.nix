@@ -1,8 +1,5 @@
-# CloudRedirect: deploys the LD_PRELOAD hook + CLI into
-# ~/.local/share/CloudRedirect (Lumen hardcodes those paths) and seeds a local
-# provider config only when none exists. The Steam wrapper loads the hook via
-# the profile script in slssteam.nix; config/tokens/storage/logs stay owned by
-# Lumen/CloudRedirect at runtime.
+# CloudRedirect user files and default provider seed.
+# The Steam wrapper loads the hook via the profile script in slssteam.nix.
 {
   config,
   lib,

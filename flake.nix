@@ -1,5 +1,5 @@
 {
-  description = "Minimal moon-stack flake: slsteam-moon + Lumen/LuaTools injection, upstream SLSsteam, ASSella";
+  description = "Minimal moon-stack flake: SLSsteam injection (upstream or slsteam-moon), Lumen + LuaTools, CloudRedirect, ASSella, Artitux";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
