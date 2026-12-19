@@ -9,50 +9,49 @@ let
   cfg = config.programs.moon-crab;
   target = import ../lib/target.nix { inherit config lib; };
 
-  active =
-    if cfg.slssteam.flavor == "moon" then pkgs.moon-crab.slsteam-moon else pkgs.moon-crab.slssteam;
-  forkDefault = active.defaultConfig;
+  active = import ../lib/slssteam-package.nix {
+    inherit pkgs;
+    flavor = cfg.slssteam.flavor;
+  };
+  flavorDefault = active.defaultConfig;
 
   managed =
-    if cfg.slssteam.settings == { } then
-      forkDefault
-    else
-      pkgs.runCommand "config.yaml"
-        {
-          nativeBuildInputs = [ pkgs.yq-go ];
-          # strings are JSON-escaped here, YAML-safe after yq decoding below.
-          overlayJson = builtins.toJSON cfg.slssteam.settings;
-          passAsFile = [ "overlayJson" ];
-        }
-        ''
-          # formats.yaml.generate is not relied on (API differs across
-          # channels): overlay starts as JSON and is normalized to plain
-          # block-style YAML. yq -P alone only reformats the outer flow doc,
-          # inner values stay flow and quoted keys leak through — and "Key" !=
-          # Key in YAML, so quoted keys would miss the base doc entirely.
-          # Strip the quotes with sed. NOTE: no explode() on the merge — it
-          # re-emits both sides as separate flow docs instead of merging.
-          yq -P '.' "$overlayJsonPath" > overlay.flow.yaml
-          sed -E -e 's/^([[:space:]]*)"([A-Za-z0-9_.-]+)":/\1\2:/' \
-            -e 's/([{,][[:space:]]*)"([A-Za-z0-9_.-]+)":/\1\2:/g' \
-            overlay.flow.yaml > overlay.norm.yaml
-          sed -E "s/^([[:space:]]*)['\"]([0-9]+)['\"]:/\1\2:/" \
-            overlay.norm.yaml > overlay.num.yaml
-          # SLSsteam's own config.yaml spells booleans yes/no: rewrite the
-          # overlay's bare true/false scalars (block, sequence, and flow)
-          # before the merge so the result matches. Quoted "true"/"false"
-          # strings, numbers, and base-file comments are untouched.
-          sed -E \
-            -e 's/: true([[:space:]]*)$/: yes\1/' \
-            -e 's/: false([[:space:]]*)$/: no\1/' \
-            -e 's/^([[:space:]]*-[[:space:]]+)true([[:space:]]*)$/\1yes\2/' \
-            -e 's/^([[:space:]]*-[[:space:]]+)false([[:space:]]*)$/\1no\2/' \
-            -e 's/([:{,\[][[:space:]]*)true([[:space:]]*[][,}])/\1yes\2/g' \
-            -e 's/([:{,\[][[:space:]]*)false([[:space:]]*[][,}])/\1no\2/g' \
-            overlay.num.yaml > overlay.yaml
-          yq eval-all 'select(fileIndex == 0) * select(fileIndex == 1)' \
-            ${forkDefault} overlay.yaml > $out
-        '';
+    pkgs.runCommand "config.yaml"
+      {
+        nativeBuildInputs = [ pkgs.yq-go ];
+        # strings are JSON-escaped here, YAML-safe after yq decoding below.
+        overlayJson = builtins.toJSON cfg.slssteam.settings;
+        passAsFile = [ "overlayJson" ];
+      }
+      ''
+        # formats.yaml.generate is not relied on (API differs across
+        # channels): overlay starts as JSON and is normalized to plain
+        # block-style YAML. yq -P alone only reformats the outer flow doc,
+        # inner values stay flow and quoted keys leak through — and "Key" !=
+        # Key in YAML, so quoted keys would miss the base doc entirely.
+        # Strip the quotes with sed. NOTE: no explode() on the merge — it
+        # re-emits both sides as separate flow docs instead of merging.
+        yq -P '.' "$overlayJsonPath" > overlay.flow.yaml
+        sed -E -e 's/^([[:space:]]*)"([A-Za-z0-9_.-]+)":/\1\2:/' \
+          -e 's/([{,][[:space:]]*)"([A-Za-z0-9_.-]+)":/\1\2:/g' \
+          overlay.flow.yaml > overlay.norm.yaml
+        sed -E "s/^([[:space:]]*)['\"]([0-9]+)['\"]:/\1\2:/" \
+          overlay.norm.yaml > overlay.num.yaml
+        # SLSsteam's own config.yaml spells booleans yes/no: rewrite the
+        # overlay's bare true/false scalars (block, sequence, and flow)
+        # before the merge so the result matches. Quoted "true"/"false"
+        # strings, numbers, and base-file comments are untouched.
+        sed -E \
+          -e 's/: true([[:space:]]*)$/: yes\1/' \
+          -e 's/: false([[:space:]]*)$/: no\1/' \
+          -e 's/^([[:space:]]*-[[:space:]]+)true([[:space:]]*)$/\1yes\2/' \
+          -e 's/^([[:space:]]*-[[:space:]]+)false([[:space:]]*)$/\1no\2/' \
+          -e 's/([:{,\[][[:space:]]*)true([[:space:]]*[][,}])/\1yes\2/g' \
+          -e 's/([:{,\[][[:space:]]*)false([[:space:]]*[][,}])/\1no\2/g' \
+          overlay.num.yaml > overlay.yaml
+        yq eval-all 'select(fileIndex == 0) * select(fileIndex == 1)' \
+          ${flavorDefault} overlay.yaml > $out
+      '';
 
   declaredKeys = builtins.attrNames cfg.slssteam.settings;
   preserveKeys = builtins.filter (k: !(builtins.elem k declaredKeys)) [
@@ -119,16 +118,5 @@ in
             echo "moon-crab: installed SLSsteam config.yaml to $target"
           fi
         '';
-
-    assertions = [
-      {
-        assertion = target.user != null;
-        message = ''
-          programs.moon-crab.slssteam.settings is set, but no target user
-          resolves (zero or several normal users). Set
-          programs.moon-crab.user = "<name>";.
-        '';
-      }
-    ];
   };
 }

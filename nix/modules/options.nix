@@ -45,8 +45,9 @@ in
             description = ''
               Whether the Steam client is enabled. Leave unset (null) and the
               features turn it on themselves when they need it; set true to
-              install Steam without them, false to force it off (features that
-              need it then fail evaluation instead of silently doing nothing).
+              install Steam without them, false to force it off: slssteam,
+              luatools, and cloudredirect fail evaluation when steam.enable =
+              false instead of silently doing nothing.
             '';
           };
           package = lib.mkOption {
@@ -197,6 +198,18 @@ in
         stay enabled: remove programs.moon-crab.slssteam.settings.DisableCloud
         or set it to false (DisableCloud: no in config.yaml). CloudRedirect
         cannot work while cloud is disabled.
+      '';
+    }
+    {
+      assertion =
+        cfg.steam.enable != false
+        || !(cfg.slssteam.enable || cfg.luatools.enable || cfg.cloudredirect.enable);
+      message = ''
+        programs.moon-crab.steam.enable = false conflicts with an enabled
+        feature requiring Steam (programs.moon-crab.slssteam.enable,
+        programs.moon-crab.luatools.enable, or
+        programs.moon-crab.cloudredirect.enable). Enable Steam or disable the
+        feature.
       '';
     }
     {

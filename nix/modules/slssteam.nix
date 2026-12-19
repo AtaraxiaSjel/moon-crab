@@ -10,8 +10,10 @@ let
   steamCfg = cfg.steam;
   target = import ../lib/target.nix { inherit config lib; };
 
-  sls =
-    if cfg.slssteam.flavor == "moon" then pkgs.moon-crab.slsteam-moon else pkgs.moon-crab.slssteam;
+  sls = import ../lib/slssteam-package.nix {
+    inherit pkgs;
+    flavor = cfg.slssteam.flavor;
+  };
 
   injectionOn = cfg.slssteam.enable || cfg.luatools.enable;
   cloudredirectOn = cfg.cloudredirect.enable;

@@ -190,6 +190,37 @@
               programs.moon-crab.slssteam.settings.DisableCloud = "yes";
             }).config.system.build.toplevel.drvPath
           );
+          badSteamOffSlssteam = builtins.tryEval (
+            (evalSystem {
+              programs.moon-crab.steam.enable = false;
+              programs.moon-crab.slssteam.enable = true;
+            }).config.system.build.toplevel.drvPath
+          );
+          badSteamOffLuatools = builtins.tryEval (
+            (evalSystem {
+              programs.moon-crab.steam.enable = false;
+              programs.moon-crab.slssteam.flavor = "moon";
+              programs.moon-crab.luatools.enable = true;
+            }).config.system.build.toplevel.drvPath
+          );
+          badSteamOffCloudRedirect = builtins.tryEval (
+            (evalSystem {
+              programs.moon-crab.steam.enable = false;
+              programs.moon-crab.slssteam.flavor = "moon";
+              programs.moon-crab.slssteam.enable = true;
+              programs.moon-crab.cloudredirect.enable = true;
+            }).config.system.build.toplevel.drvPath
+          );
+          steamOffAssella = builtins.tryEval (
+            (evalSystem {
+              programs.moon-crab.steam.enable = false;
+              programs.moon-crab.assella = true;
+            }).config.system.build.toplevel.drvPath
+          );
+          steamOffNoFeaturesSystem = evalSystem {
+            programs.moon-crab.steam.enable = false;
+          };
+          steamOffNoFeatures = builtins.tryEval steamOffNoFeaturesSystem.config.system.build.toplevel.drvPath;
         in
         {
           eval-bare-steam-off = expect "bare-steam-off" (
@@ -291,6 +322,26 @@
               && !lib.elem "artitux_kmod" artituxManualLoad.config.boot.kernelModules
             then
               "manual"
+            else
+              ""
+          );
+          eval-bad-steam-off-slssteam = expect "bad-steam-off-slssteam" (
+            if !badSteamOffSlssteam.success then "rejected" else ""
+          );
+          eval-bad-steam-off-luatools = expect "bad-steam-off-luatools" (
+            if !badSteamOffLuatools.success then "rejected" else ""
+          );
+          eval-bad-steam-off-cloudredirect = expect "bad-steam-off-cloudredirect" (
+            if !badSteamOffCloudRedirect.success then "rejected" else ""
+          );
+          eval-steam-off-assella = expect "steam-off-assella" (
+            if steamOffAssella.success then "accepted" else ""
+          );
+          eval-steam-off-no-features = expect "steam-off-no-features" (
+            if
+              steamOffNoFeatures.success && !(steamOffNoFeaturesSystem.config.programs.steam.enable or false)
+            then
+              "off"
             else
               ""
           );
