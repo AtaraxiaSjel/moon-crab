@@ -2,10 +2,10 @@
   "slssteam": {
     "owner": "AceSLS",
     "repo": "SLSsteam",
-    "tag": "20261217170016",
-    "rev": "b72e35e4c27088317ea4b6e1c3a8e16e4f03558d",
-    "version": "20261217170016",
-    "hash": "sha256-1b0M2olIi0MWKCpsAb5bAz44/FdcAwLrzrpI9UcnBxs="
+    "tag": "20261220135540",
+    "rev": "ab6ea9dc015c53dfe1860d19c1b69468a9ebed62",
+    "version": "20261220135540",
+    "hash": "sha256-SrF0mUamy9rjg4B4Al6w1f2LbKOyHY9DF+IFUG0pEXI="
   },
   "slsteam-moon": {
     "owner": "swwayps",
