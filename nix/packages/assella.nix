@@ -44,6 +44,8 @@ in
 runCommand "${pname}-${v.version}"
   {
     nativeBuildInputs = [ makeWrapper ];
+    # The wrapped AppImage closure is ~1.9 GiB; do not substitute/cache it.
+    preferLocalBuild = true;
     meta = {
       description = "Steam game and depot management suite";
       homepage = "https://github.com/${v.owner}/${v.repo}";
