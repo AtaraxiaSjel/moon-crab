@@ -62,7 +62,11 @@ directly.
   `luatools.nix`, `assella.nix`, `artitux.nix`.
 - `ci/update-versions.sh` — refreshes versions.json from latest GitHub
   releases (tag + hash together, never by hand).
+- `ci/publish-niks3.sh` — pushes selected package closures to the personal
+  niks3 cache and verifies them.
 - `.github/workflows/` — `check.yml` (flake check, builds, fmt),
+  `cache-niks3.yml` (push all package closures except `assella` to niks3 on
+  dev pushes / weekly; requires `NIKS3_API_TOKEN` secret),
   `update-versions.yml` (daily version-bump PR), `update-flake.yml` (weekly
   `flake.lock` bump PR), `merge-update.yml` (auto-merge update PRs on green
   check).

@@ -1,0 +1,78 @@
+name: cache niks3
+
+on:
+  push:
+    branches: [dev]
+  schedule:
+    - cron: "17 7 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cache-niks3
+  cancel-in-progress: false
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NIKS3_SERVER_URL: "https://nix-cache.ataraxiadev.com"
+      NIX_CONFIG: "access-tokens = github.com=${{ github.token }}"
+      GODEBUG: "http2client=0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/determinate-nix-action@v3
+      - name: Select packages
+        id: select
+        run: |
+          set -euo pipefail
+          SYSTEM="$(nix eval --raw --impure --expr 'builtins.currentSystem')"
+          PACKAGES="$(nix eval --json ".#packages.${SYSTEM}" --apply builtins.attrNames | jq -c '[.[] | select(. != "assella" and . != "default")]')"
+          echo "system=$SYSTEM" >> "$GITHUB_OUTPUT"
+          echo "packages=$PACKAGES" >> "$GITHUB_OUTPUT"
+          echo "Selected system=$SYSTEM packages=$PACKAGES"
+      - name: Add niks3 as pull cache
+        run: |
+          set -euo pipefail
+          if ! CONFIG="$(curl -fsS --max-time 30 "$NIKS3_SERVER_URL/api/cache-config")"; then
+            echo "::warning::Failed to fetch niks3 cache config; continuing without pull cache"
+            exit 0
+          fi
+          SUBSTITUTER="$(printf '%s' "$CONFIG" | jq -r '.substituter_url // empty')"
+          PUBLIC_KEYS="$(printf '%s' "$CONFIG" | jq -r '(.public_keys // []) | join(" ")')"
+          if [ -z "$SUBSTITUTER" ] || [ -z "$PUBLIC_KEYS" ]; then
+            echo "::warning::niks3 cache config missing substituter_url or public_keys; continuing without pull cache"
+            exit 0
+          fi
+          {
+            printf 'NIX_CONFIG<<EOF\n'
+            printf '%s\n' "$NIX_CONFIG"
+            printf 'extra-substituters = %s\n' "$SUBSTITUTER"
+            printf 'extra-trusted-public-keys = %s\n' "$PUBLIC_KEYS"
+            printf 'EOF\n'
+          } >> "$GITHUB_ENV"
+      - name: Build selected packages
+        env:
+          SYSTEM: ${{ steps.select.outputs.system }}
+          PACKAGES: ${{ steps.select.outputs.packages }}
+        run: |
+          set -euo pipefail
+          mapfile -t packages < <(printf '%s' "$PACKAGES" | jq -r '.[]')
+          installables=()
+          for pkg in "${packages[@]}"; do
+            installables+=(".#packages.${SYSTEM}.${pkg}")
+          done
+          if [ "${#installables[@]}" -eq 0 ]; then
+            echo "::error::No packages selected to build"
+            exit 1
+          fi
+          nix build --no-link --print-build-logs "${installables[@]}"
+      - name: Publish to niks3
+        env:
+          NIKS3_API_TOKEN: ${{ secrets.NIKS3_API_TOKEN }}
+          SYSTEM: ${{ steps.select.outputs.system }}
+          PACKAGES: ${{ steps.select.outputs.packages }}
+        run: nix develop --command bash ci/publish-niks3.sh "$PACKAGES"

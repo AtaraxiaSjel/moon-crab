@@ -101,5 +101,20 @@
       );
 
       formatter = forAllSystems (system: (pkgsFor system).nixfmt-tree);
+
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor system;
+        in
+        {
+          default = pkgs.mkShell {
+            packages = [
+              pkgs.jq
+              pkgs.niks3
+            ];
+          };
+        }
+      );
     };
 }
