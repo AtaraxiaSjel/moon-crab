@@ -4,6 +4,9 @@ on:
   push:
     branches: [dev]
   pull_request:
+  schedule:
+    - cron: "17 7 * * 0"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,16 +14,54 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      NIKS3_SERVER_URL: "https://nix-cache.ataraxiadev.com"
+      NIX_CONFIG: "access-tokens = github.com=${{ github.token }}"
+      GODEBUG: "http2client=0"
     steps:
       - uses: actions/checkout@v7
       - uses: DeterminateSystems/determinate-nix-action@v3
       - uses: DeterminateSystems/magic-nix-cache-action@v15
-      - run: nix flake check --print-build-logs
-      - run: >-
+      - name: Add niks3 as pull cache
+        run: |
+          set -euo pipefail
+          if ! CONFIG="$(curl -fsS --max-time 30 "$NIKS3_SERVER_URL/api/cache-config")"; then
+            echo "::warning::Failed to fetch niks3 cache config; continuing without pull cache"
+            exit 0
+          fi
+          SUBSTITUTER="$(printf '%s' "$CONFIG" | jq -r '.substituter_url // empty')"
+          PUBLIC_KEYS="$(printf '%s' "$CONFIG" | jq -r '(.public_keys // []) | join(" ")')"
+          if [ -z "$SUBSTITUTER" ] || [ -z "$PUBLIC_KEYS" ]; then
+            echo "::warning::niks3 cache config missing substituter_url or public_keys; continuing without pull cache"
+            exit 0
+          fi
+          {
+            printf 'NIX_CONFIG<<EOF\n'
+            printf '%s\n' "$NIX_CONFIG"
+            printf 'extra-substituters = %s\n' "$SUBSTITUTER"
+            printf 'extra-trusted-public-keys = %s\n' "$PUBLIC_KEYS"
+            printf 'EOF\n'
+          } >> "$GITHUB_ENV"
+      - name: Flake check
+        run: nix flake check --print-build-logs
+      - name: Build packages
+        run: >-
           nix build --print-build-logs
           .#slssteam .#slsteam-moon .#lumen .#luatools
           .#cloudredirect-moon .#lumen-dist .#assella .#artitux .#artitux-kmod
-      - run: |
+      - name: Format check
+        run: |
           nix fmt
           git diff --exit-code
+      - name: Publish to niks3
+        if: github.ref == 'refs/heads/dev'
+        env:
+          NIKS3_API_TOKEN: ${{ secrets.NIKS3_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          SYSTEM="$(nix eval --raw --impure --expr 'builtins.currentSystem')"
+          PACKAGES="$(nix eval --json ".#packages.${SYSTEM}" --apply builtins.attrNames \
+            | jq -c '[.[] | select(. != "assella" and . != "default")]')"
+          export SYSTEM
+          nix develop --command bash ci/publish-niks3.sh "$PACKAGES"
