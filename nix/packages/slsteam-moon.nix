@@ -23,6 +23,8 @@ let
       hash = u.hash;
     };
 
+    patches = [ ./slsteam-moon-pattern-helper.patch ];
+
     nativeBuildInputs = [
       pkg-config
       patchelf
@@ -40,6 +42,8 @@ let
         --replace-fail \
           'LDFLAGS := -shared -Wl,--no-undefined -Wl,--as-needed -lpthread -ldl' \
           'LDFLAGS := -shared -Wl,--no-undefined -Wl,--as-needed -lpthread -ldl -Wl,--build-id'
+      substituteInPlace src/pattern_refresh_ondemand.hpp \
+        --replace-fail '@SLSSTEAM_PATTERN_REFRESH_HELPER@' "$out/bin/pattern-refresh"
     '';
 
     # SLSsteam.so is the audit object; pattern-refresh is the native host

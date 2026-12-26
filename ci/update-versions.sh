@@ -98,13 +98,13 @@ set_entry "slssteam" "$(jq -n \
   '{owner:"AceSLS",repo:"SLSsteam",tag:$tag,rev:$rev,version:$version,hash:$hash}')"
 echo "slssteam: $SLS_TAG $SLS_REV $SLS_HASH"
 
-# lumen and luatools are source builds whose pins may sit ahead of the latest
-# release (see pin_source): the steamrt64 fixes landed on main after v2.9.
+# Source builds whose pins may sit ahead of the latest release.
 pin_source "lumen" "swwayps/lumen"
 pin_source "luatools" "swwayps/luatools-moon"
 pin_source "cloudredirect-moon" "swwayps/cloudredirect-moon"
 pin_release "assella" "niwia/ASSella" "ASSella.AppImage"
 pin_source "artitux" "Lumice/artitux"
+pin_source "slsteam-moon" "swwayps/slsteam-moon"
 
 # artitux builds via rustPlatform.importCargoLock against the Cargo.lock copy
 # in nix/packages/, so refresh that copy from the pinned source — checked
@@ -117,17 +117,6 @@ if [ "$(jq -r .hash <<<"$ARTITUX_FETCH")" != "$(jq -r '.artitux.hash' "$VERSIONS
 fi
 cp "$(jq -r .storePath <<<"$ARTITUX_FETCH")/Cargo.lock" "$ROOT/nix/packages/artitux-cargo.lock"
 echo "artitux: Cargo.lock refreshed"
-
-# slsteam-moon is a source build too: pin the tag's commit rev + its NAR
-# hash (fetchFromGitHub), not the release zip.
-MOON_TAG="$(latest_tag swwayps/slsteam-moon)"
-MOON_VER="${MOON_TAG#v}"
-MOON_REV="$(ref_rev swwayps/slsteam-moon "$MOON_TAG")"
-MOON_HASH="$(rev_hash swwayps/slsteam-moon "$MOON_REV")"
-set_entry "slsteam-moon" "$(jq -n \
-  --arg tag "$MOON_TAG" --arg rev "$MOON_REV" --arg version "$MOON_VER" --arg hash "$MOON_HASH" \
-  '{owner:"swwayps",repo:"slsteam-moon",tag:$tag,rev:$rev,version:$version,hash:$hash}')"
-echo "slsteam-moon: $MOON_TAG $MOON_REV $MOON_HASH"
 
 if [ "${1:-}" = "--check" ]; then
   old_tmp="$(mktemp)"

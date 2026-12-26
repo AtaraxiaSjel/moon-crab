@@ -1,0 +1,23 @@
+--- a/src/pattern_refresh_ondemand.hpp
++++ b/src/pattern_refresh_ondemand.hpp
+@@ -240,6 +240,20 @@
+ 			return std::nullopt;
+ 		}
+ 
++		// Nix builds bake the immutable store helper path in at build time and
++		// skip the user-writable sibling/home lookup (and its ownership check).
++		{
++			const std::filesystem::path baked("@SLSSTEAM_PATTERN_REFRESH_HELPER@");
++			struct stat bakedStat {};
++			if (lstat(baked.c_str(), &bakedStat) == 0
++			    && S_ISREG(bakedStat.st_mode)
++			    && access(baked.c_str(), X_OK) == 0)
++				return baked;
++			if (reasonOut)
++				*reasonOut = "baked pattern-refresh helper is unavailable";
++			return std::nullopt;
++		}
++
+ 		std::string lastReason = "helper not found";
+ 		auto tryCandidate = [&](const std::filesystem::path& candidate, bool* existedOut)
+ 			-> std::optional<std::filesystem::path>
